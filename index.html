@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Práctica 5.1 · Visión por computadora para IoT</title>
+  <meta name="description" content="Reconocimiento de gestos de ambas manos con MediaPipe para el vehículo IoT (REST + WSS en AWS).">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="visually-hidden-focusable salto" href="#btn-detener">Ir al botón DETENER</a>
+
+  <header class="barra">
+    <div class="marca">
+      <img src="favicon.svg" alt="" width="34" height="34">
+      <div>
+        <h1>Gestos → Vehículo IoT</h1>
+        <p>Práctica 5.1 · MediaPipe Hand Landmarker · REST + WSS en AWS</p>
+      </div>
+    </div>
+    <ul class="indicadores" aria-label="Estado de los servicios">
+      <li><span class="punto" data-ind="camara" data-estado="apagado"></span>Cámara <b id="ind-camara">apagada</b></li>
+      <li><span class="punto" data-ind="wss" data-estado="apagado"></span>WSS <b id="ind-wss">sin sesión</b></li>
+      <li><span class="punto" data-ind="api" data-estado="apagado"></span>API AWS <b id="ind-api">sin verificar</b></li>
+      <li><span class="punto" data-ind="rds" data-estado="apagado"></span>RDS <b id="ind-rds">sin verificar</b></li>
+    </ul>
+    <div class="estado-maquina" role="status" aria-live="polite">
+      <span class="etq">Estado</span><span id="estado" class="chip-estado" data-estado="DESARMADO">DESARMADO</span>
+    </div>
+  </header>
+
+  <main class="tablero">
+    <section class="escenario" aria-label="Cámara y landmarks">
+      <div class="lienzo" id="lienzo">
+        <video id="video" playsinline muted aria-label="Vista de la cámara (no se graba ni se transmite)"></video>
+        <canvas id="capa" aria-hidden="true"></canvas>
+        <div class="aviso-lienzo" id="aviso-lienzo">
+          <strong>Cámara apagada</strong>
+          <span>El video se procesa solo en este navegador; no se graba ni se envía a la nube.</span>
+        </div>
+      </div>
+      <div class="lecturas" aria-live="polite">
+        <div class="lectura"><span>Mano izquierda · desplazamiento</span><b id="g-izq">—</b></div>
+        <div class="lectura"><span>Mano derecha · mecanismos</span><b id="g-der">—</b></div>
+        <div class="lectura"><span>Símbolo combinado</span><b id="g-simbolo">—</b>
+          <div class="progreso" aria-hidden="true"><i id="g-progreso"></i></div></div>
+        <div class="lectura"><span>Comando solicitado</span><b id="r-comando">—</b></div>
+        <div class="lectura"><span>Aceptación HTTP</span><b id="r-http">—</b></div>
+        <div class="lectura"><span>Último evento WSS</span><b id="r-wss">—</b></div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Controles">
+      <section class="bloque">
+        <h2>Controles</h2>
+        <div class="botones">
+          <button id="btn-camara" class="btn btn-primary">Iniciar cámara</button>
+          <button id="btn-calibrar" class="btn btn-outline-primary" disabled>Calibrar neutro</button>
+          <button id="btn-armar" class="btn btn-outline-success" disabled aria-pressed="false">Habilitar envío</button>
+          <button id="btn-lateralidad" class="btn btn-outline-secondary" aria-pressed="true">Invertir lateralidad: sí</button>
+        </div>
+        <button id="btn-detener" class="btn btn-danger detener" aria-keyshortcuts="Escape Space">
+          DETENER <small>Esc / Espacio</small>
+        </button>
+        <p class="nota" id="nota-modo">Modo local: los gestos se interpretan y simulan; no se envía nada.</p>
+      </section>
+
+      <section class="bloque">
+        <h2>Sesión con la API</h2>
+        <form id="form-login" class="sesion" autocomplete="on">
+          <label class="visually-hidden" for="correo">Correo</label>
+          <input id="correo" class="form-control form-control-sm" type="email" placeholder="correo" required autocomplete="username">
+          <label class="visually-hidden" for="password">Contraseña</label>
+          <input id="password" class="form-control form-control-sm" type="password" placeholder="contraseña" required autocomplete="current-password">
+          <button class="btn btn-sm btn-dark" type="submit">Entrar</button>
+          <button class="btn btn-sm btn-outline-dark" type="button" id="btn-invitado">Prueba invitado</button>
+        </form>
+        <div class="sesion-activa" id="sesion-activa" hidden>
+          <label for="vehiculo" class="visually-hidden">Vehículo</label>
+          <select id="vehiculo" class="form-select form-select-sm"></select>
+          <button class="btn btn-sm btn-outline-dark" type="button" id="btn-salir">Cerrar sesión</button>
+        </div>
+        <p class="nota" id="nota-sesion">El token vive solo en memoria de esta pestaña.</p>
+      </section>
+
+      <section class="bloque">
+        <h2>Leyenda de gestos</h2>
+        <table class="leyenda">
+          <thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th></tr></thead>
+          <tbody id="leyenda"></tbody>
+        </table>
+      </section>
+
+      <section class="bloque consola-bloque">
+        <h2>Consola</h2>
+        <ol id="consola" class="consola" aria-live="polite" aria-label="Últimos eventos"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="pie">
+    <span>Práctica 5.1 · Visión por computadora para IoT · Autor: <span id="autor">Moy-Gz04</span></span>
+    <span>MediaPipe Hand Landmarker (Google, Apache 2.0) · Bootstrap 5 · Backend FastAPI en AWS EC2 + RDS</span>
+    <span>Valida hasta el evento WSS: no hay vehículo físico conectado.</span>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
