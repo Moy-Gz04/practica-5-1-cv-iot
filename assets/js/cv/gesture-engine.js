@@ -63,58 +63,65 @@ export function medirMano(lm, { aspecto = 1, espejo = false, umbrales }) {
     : separacionPulgar < umbrales.PULGAR_EXTENDIDO * 0.8 ? 'dob' : 'duda';
 
   const pinza = distancia(P(4), P(8)) / palma;
-  const direccionPulgar = (P(4).x - P(2).x) / palma;
-  return { palma, inclinacion, cabeceo, dedos, angulos, pinza, direccionPulgar };
+  const vista = (a, b) => grados(Math.atan2(b.x - a.x, -(b.y - a.y)));   // 0° = arriba, + = a la derecha del usuario
+  return { palma, inclinacion, cabeceo, dedos, angulos, pinza, indiceAngulo: vista(P(5), P(8)), pulgarAngulo: vista(P(2), P(4)) };
 }
 
 const extendidos = (d, nombres) => nombres.every((n) => d[n] === 'ext');
 const doblados = (d, nombres) => nombres.every((n) => d[n] === 'dob');
 const CUATRO = ['indice', 'medio', 'anular', 'menique'];
+const RESTO = ['medio', 'anular', 'menique'];
+const norm = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 
 function resultado(gesto, m, score, extra = {}) {
   return { gesto, score: Math.max(0, Math.min(1, score)), metricas: m, ...extra };
 }
 
-/** Mano IZQUIERDA → desplazamiento por inclinación de la palma abierta. */
-function clasificarIzquierda(m, u, neutro, previo) {
-  if (doblados(m.dedos, CUATRO)) return resultado('PUNO', m, 1);
-  if (!extendidos(m.dedos, CUATRO)) return resultado('AMBIGUO', m, 0.2, { motivo: 'palma no abierta' });
-
-  const dInc = m.inclinacion - neutro.inclinacion;
-  const dCab = m.cabeceo - neutro.cabeceo;
-  if (Math.abs(dInc) > u.INCLINACION_MAXIMA) return resultado('AMBIGUO', m, 0.1, { motivo: 'mano invertida o fuera de rango' });
-  const umbralInc = (g) => (previo === g ? u.INCLINACION_GRADOS - u.INCLINACION_HISTERESIS : u.INCLINACION_GRADOS);
-  const umbralCab = (g) => (previo === g ? u.CABECEO - u.CABECEO_HISTERESIS : u.CABECEO);
-
-  const candidatos = [];
-  if (dInc >= umbralInc('INCLINAR_DERECHA')) candidatos.push(['INCLINAR_DERECHA', dInc / u.INCLINACION_GRADOS]);
-  if (dInc <= -umbralInc('INCLINAR_IZQUIERDA')) candidatos.push(['INCLINAR_IZQUIERDA', -dInc / u.INCLINACION_GRADOS]);
-  if (dCab >= umbralCab('INCLINAR_ADELANTE')) candidatos.push(['INCLINAR_ADELANTE', dCab / u.CABECEO]);
-  if (dCab <= -umbralCab('INCLINAR_ATRAS')) candidatos.push(['INCLINAR_ATRAS', -dCab / u.CABECEO]);
-
-  if (candidatos.length === 0) {
-    const enZonaMuerta = Math.abs(dInc) <= u.ZONA_MUERTA_GRADOS && Math.abs(dCab) <= u.ZONA_MUERTA_CABECEO;
-    return enZonaMuerta ? resultado('NEUTRO', m, 1) : resultado('NEUTRO', m, 0.6, { motivo: 'fuera de zona muerta, bajo umbral' });
-  }
-  if (candidatos.length > 1) return resultado('AMBIGUO', m, 0.3, { motivo: 'inclinación y cabeceo a la vez' });
-  const [g, fuerza] = candidatos[0];
-  return resultado(g, m, Math.min(1, fuerza - 0.5));
+/** Sector angular con histéresis: el gesto previo se conserva mientras no salga de su sector + margen. */
+function sector(angulo, sectores, previo, h) {
+  if (previo && sectores.some(([g, min, max]) => g === previo && angulo >= min - h && angulo <= max + h)) return previo;
+  return sectores.find(([, min, max]) => angulo >= min && angulo <= max)?.[0] ?? null;
 }
 
-/** Mano DERECHA → mecanismos por forma de la mano. */
+/** Mano IZQUIERDA → desplazamiento: dirección de la palma abierta o del índice. Puño = sin desplazamiento. */
+function clasificarIzquierda(m, u, neutro, previo) {
+  const d = m.dedos;
+  if (doblados(d, CUATRO)) return resultado('PUNO', m, 1);
+  if (extendidos(d, CUATRO)) {
+    const a = norm(m.inclinacion - neutro.inclinacion);
+    const g = sector(a, [
+      ['PALMA_ARRIBA', -u.AVANZAR_MAX, u.AVANZAR_MAX],
+      ['INCLINADA_DERECHA', u.GIRO_MIN, u.GIRO_MAX], ['INCLINADA_IZQUIERDA', -u.GIRO_MAX, -u.GIRO_MIN],
+      ['PALMA_ABAJO', u.RETROCEDER_MIN, 180], ['PALMA_ABAJO', -180, -u.RETROCEDER_MIN],
+    ], previo, u.HISTERESIS_GRADOS);
+    return g ? resultado(g, m, 0.9) : resultado('AMBIGUO', m, 0.3, { motivo: 'palma entre dos sectores' });
+  }
+  if (d.indice === 'ext' && doblados(d, RESTO)) {
+    const g = sector(norm(m.indiceAngulo - neutro.inclinacion), [
+      ['INDICE_DERECHA', u.SENALAR_MIN, u.SENALAR_MAX], ['INDICE_IZQUIERDA', -u.SENALAR_MAX, -u.SENALAR_MIN],
+    ], previo, u.HISTERESIS_GRADOS);
+    return g ? resultado(g, m, 0.9) : resultado('AMBIGUO', m, 0.3, { motivo: 'índice sin dirección lateral' });
+  }
+  return resultado('AMBIGUO', m, 0.2, { motivo: 'forma no reconocida' });
+}
+
+/** Mano DERECHA → mecanismos por forma de la mano. Palma abierta o puño = sin mecanismo. */
 function clasificarDerecha(m, u, previo) {
   const d = m.dedos;
-  const umbralPinza = previo === 'PINZA' ? u.PINZA_CERRADA + u.PINZA_HISTERESIS : u.PINZA_CERRADA;
-  if (m.pinza <= umbralPinza && extendidos(d, ['medio', 'anular', 'menique'])) return resultado('PINZA', m, 1 - m.pinza);
-  if (doblados(d, CUATRO) && d.pulgar !== 'ext') return resultado('PUNO', m, 1);
-  if (doblados(d, CUATRO) && d.pulgar === 'ext') {
-    if (m.direccionPulgar >= u.PULGAR_DIRECCION) return resultado('PULGAR_DERECHA', m, m.direccionPulgar);
-    if (m.direccionPulgar <= -u.PULGAR_DIRECCION) return resultado('PULGAR_IZQUIERDA', m, -m.direccionPulgar);
-    return resultado('AMBIGUO', m, 0.3, { motivo: 'pulgar vertical' });
+  const limite = previo === 'PINZA_OK' ? u.PINZA_SALIR : u.PINZA_ENTRAR;
+  if (m.pinza < limite && extendidos(d, RESTO)) return resultado('PINZA_OK', m, 1 - m.pinza);
+  if (doblados(d, CUATRO)) {
+    if (d.pulgar === 'ext' && Math.abs(m.pulgarAngulo) <= u.PULGAR_ARRIBA) return resultado('PULGAR_ARRIBA', m, 0.9);
+    return resultado('PUNO', m, 1);
   }
-  if (extendidos(d, CUATRO) && d.pulgar === 'ext' && m.pinza > umbralPinza) return resultado('PALMA_ABIERTA', m, 0.9);
-  if (d.indice === 'ext' && doblados(d, ['medio', 'anular', 'menique'])) return resultado('INDICE', m, 0.9);
-  if (extendidos(d, ['indice', 'medio']) && doblados(d, ['anular', 'menique'])) return resultado('INDICE_MEDIO', m, 0.9);
+  if (extendidos(d, CUATRO)) return resultado('PALMA_ABIERTA', m, 0.9);
+  if (extendidos(d, ['indice', 'medio']) && doblados(d, ['anular', 'menique'])) return resultado('VICTORIA', m, 0.9);
+  if (d.indice === 'ext' && doblados(d, RESTO)) {
+    const a = Math.abs(m.indiceAngulo);
+    if (a <= u.INDICE_VERTICAL) return resultado('INDICE_ARRIBA', m, 0.9);
+    if (a >= 180 - u.INDICE_VERTICAL) return resultado('INDICE_ABAJO', m, 0.9);
+    return resultado('AMBIGUO', m, 0.3, { motivo: 'índice horizontal' });
+  }
   return resultado('AMBIGUO', m, 0.2, { motivo: 'forma no reconocida' });
 }
 
@@ -131,26 +138,26 @@ export function clasificarMano(landmarks, lateralidad, opciones) {
   return resultado('AMBIGUO', m, 0, { motivo: 'lateralidad desconocida' });
 }
 
-/** Neutro de calibración: promedio de inclinación/cabeceo de varias muestras de la mano relajada. */
+/** Neutro de calibración: promedio del ángulo de la palma izquierda abierta y relajada (dedos arriba). */
 export function calcularNeutro(muestras) {
   if (!muestras.length) return { ...NEUTRO_POR_DEFECTO };
-  const suma = muestras.reduce((a, m) => ({ inclinacion: a.inclinacion + m.inclinacion, cabeceo: a.cabeceo + m.cabeceo }),
-    { inclinacion: 0, cabeceo: 0 });
-  return { inclinacion: suma.inclinacion / muestras.length, cabeceo: suma.cabeceo / muestras.length };
+  return { inclinacion: muestras.reduce((a, m) => a + m.inclinacion, 0) / muestras.length, cabeceo: 0 };
 }
 
-/** Combina ambas manos en un SÍMBOLO único para el controlador (sin tiempo). */
+const NEUTRAS = { Left: ['PUNO'], Right: ['PUNO', 'PALMA_ABIERTA'] };
+
+/**
+ * Combina ambas manos en un SÍMBOLO único para el controlador (sin tiempo).
+ * Cada mano puede usarse sola; si ninguna está a la vista es pérdida de seguimiento.
+ */
 export function combinarManos(izq, der) {
   const gi = izq?.gesto ?? 'AUSENTE', gd = der?.gesto ?? 'AUSENTE';
   if (gi === 'PUNO' && gd === 'PUNO') return { simbolo: 'AMBOS_PUNOS', tipo: 'parada' };
   if (gi === 'AUSENTE' && gd === 'AUSENTE') return { simbolo: 'SIN_MANOS', tipo: 'perdida' };
-  // Se controla con las dos manos a la vista: perder una equivale a pérdida de seguimiento.
-  if (gi === 'AUSENTE' || gd === 'AUSENTE') return { simbolo: 'MANO_PERDIDA', tipo: 'perdida' };
   if ([gi, gd].some((g) => g === 'AMBIGUO' || g === 'INVALIDO')) return { simbolo: 'AMBIGUO', tipo: 'perdida' };
-  const movIzq = gi.startsWith('INCLINAR_') ? gi : null;
-  const mecDer = ['INDICE', 'INDICE_MEDIO', 'PALMA_ABIERTA', 'PINZA', 'PULGAR_IZQUIERDA', 'PULGAR_DERECHA'].includes(gd) ? gd : null;
-  if (movIzq && mecDer) return { simbolo: 'CONFLICTO', tipo: 'conflicto' };
-  if (movIzq) return { simbolo: movIzq, tipo: 'accion' };
-  if (mecDer) return { simbolo: mecDer, tipo: 'accion' };
+  const accI = gi !== 'AUSENTE' && !NEUTRAS.Left.includes(gi) ? `IZQ_${gi}` : null;
+  const accD = gd !== 'AUSENTE' && !NEUTRAS.Right.includes(gd) ? `DER_${gd}` : null;
+  if (accI && accD) return { simbolo: 'CONFLICTO', tipo: 'conflicto' };
+  if (accI || accD) return { simbolo: accI || accD, tipo: 'accion' };
   return { simbolo: 'NEUTRO', tipo: 'neutro' };
 }

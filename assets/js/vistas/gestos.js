@@ -16,30 +16,31 @@ import { $ } from '../utilidades/dom.js';
 // Guía visual: imagen (assets/img/gestos, generada con las mismas manos sintéticas que validan el motor), gesto y cómo hacerlo
 const GUIA = {
   izq: [
-    ['INCLINAR_ADELANTE', 'inclinar-adelante', 'Palma hacia adelante', 'Mano izquierda abierta; inclina los dedos hacia la cámara.'],
-    ['INCLINAR_ATRAS', 'inclinar-atras', 'Palma hacia atrás', 'Mano izquierda abierta; inclina los dedos hacia ti.'],
-    ['INCLINAR_IZQUIERDA', 'inclinar-izquierda', 'Girar a la izquierda', 'Palma abierta y recta; ladéala unos 30° a tu izquierda.'],
-    ['INCLINAR_DERECHA', 'inclinar-derecha', 'Girar a la derecha', 'Palma abierta y recta; ladéala unos 30° a tu derecha.'],
+    ['IZQ_PALMA_ARRIBA', 'palma-arriba', 'Palma arriba', 'Mano izquierda abierta con los dedos hacia arriba.'],
+    ['IZQ_PALMA_ABAJO', 'palma-abajo', 'Palma abajo', 'Mano izquierda abierta con los dedos hacia abajo.'],
+    ['IZQ_INCLINADA_IZQUIERDA', 'inclinada-izquierda', 'Ladear a la izquierda', 'Palma abierta ladeada hacia tu izquierda (30°–85°).'],
+    ['IZQ_INCLINADA_DERECHA', 'inclinada-derecha', 'Ladear a la derecha', 'Palma abierta ladeada hacia tu derecha (30°–85°).'],
+    ['IZQ_INDICE_IZQUIERDA', 'indice-izquierda', 'Señalar a la izquierda', 'Solo el índice, apuntando a tu izquierda.'],
+    ['IZQ_INDICE_DERECHA', 'indice-derecha', 'Señalar a la derecha', 'Solo el índice, apuntando a tu derecha.'],
   ],
   der: [
-    ['INDICE', 'indice', 'Solo índice', 'Mano derecha: levanta solo el índice; los demás dedos doblados.'],
-    ['INDICE_MEDIO', 'indice-medio', 'Índice + medio (V)', 'Haz la «V» con índice y medio; anular y meñique doblados.'],
-    ['PALMA_ABIERTA', 'palma-abierta', 'Palma abierta', 'Los cinco dedos extendidos y separados.'],
-    ['PINZA', 'pinza', 'Pinza (OK)', 'Junta las puntas del pulgar y el índice; los otros tres dedos estirados.'],
-    ['PULGAR_IZQUIERDA', 'pulgar-izquierda', 'Pulgar a la izquierda', 'Puño cerrado con el pulgar apuntando a tu izquierda.'],
-    ['PULGAR_DERECHA', 'pulgar-derecha', 'Pulgar a la derecha', 'Puño cerrado con el pulgar apuntando a tu derecha.'],
+    ['DER_INDICE_ARRIBA', 'indice-arriba', 'Índice arriba', 'Mano derecha: solo el índice, apuntando hacia arriba.'],
+    ['DER_INDICE_ABAJO', 'indice-abajo', 'Índice abajo', 'Solo el índice, apuntando hacia abajo.'],
+    ['DER_VICTORIA', 'victoria', 'Seña V', 'Índice y medio extendidos; anular y meñique doblados.'],
+    ['DER_PINZA_OK', 'pinza-ok', 'Seña OK', 'Pulgar e índice juntos; los otros tres dedos extendidos.'],
+    ['DER_PULGAR_ARRIBA', 'pulgar-arriba', 'Pulgar arriba', 'Puño con el pulgar hacia arriba.'],
   ],
   alto: [
-    ['AMBOS_PUNOS', 'ambos-punos', 'Dos puños', 'Cierra ambas manos: DETENER inmediato, sin esperar.'],
+    ['AMBOS_PUNOS', 'ambos-punos', 'Dos puños', 'Cierra ambas manos: DETENER inmediato.'],
   ],
 };
 const CONSEJOS = [
-  'Neutro: mano izquierda abierta y recta + puño derecho. No envía nada.',
-  'Antes de empezar, pulsa «Calibrar neutro» con la mano izquierda abierta y relajada.',
-  'Mantén las dos manos a la vista: si pierdes una por 0.2 s se envía DETENER.',
-  'Para cambiar de movimiento pasa primero por neutro (el cambio directo envía DETENER).',
-  'Mover la izquierda y la derecha a la vez es un conflicto: se envía DETENER.',
-  'Buena luz, de frente y a 40–80 cm de la cámara. Esc o el botón ALTO detienen siempre.',
+  'Primero pulsa «Habilitar envío»: en modo local solo se simula y no llega nada al WebSocket.',
+  'Puedes usar una sola mano. Puño izquierdo, o puño o palma abierta derecha = no hacer nada.',
+  'Mantén el gesto ¼ de segundo. Para cambiar de movimiento, haz directamente el gesto nuevo.',
+  'Si la mano sale de cuadro o el gesto no se reconoce por 0.2 s, se envía DETENER.',
+  'Mover las dos manos a la vez es un conflicto: se envía DETENER.',
+  'Buena luz, de frente y a 40–80 cm de la cámara. Esc o ALTO detienen siempre.',
 ];
 const NOTAS = {
   DESARMADO: 'Inicia la cámara para interpretar gestos.',
@@ -238,7 +239,7 @@ export function iniciarGestos() {
     $('#gx-barra').style.width = `${Math.round(ctl.progreso(r.marca) * 100)}%`;
     if (comb.simbolo !== s.simbolo) { s.simbolo = comb.simbolo; marcarActivo(); }
 
-    if (s.calibrando && porLado.Left?.metricas && !['PUNO', 'AMBIGUO'].includes(porLado.Left.gesto)) {
+    if (s.calibrando && porLado.Left?.metricas && !!['PALMA_ARRIBA', 'INCLINADA_IZQUIERDA', 'INCLINADA_DERECHA'].includes(porLado.Left.gesto)) {
       s.calibrando.push(porLado.Left.metricas);
       if (s.calibrando.length >= 20) {
         s.neutro = calcularNeutro(s.calibrando); s.calibrando = null; el.calibrar.textContent = 'Calibrar neutro';
@@ -277,7 +278,7 @@ export function iniciarGestos() {
   el.alto.addEventListener('click', detenerManual);
   document.addEventListener('keydown', (e) => { if (activo() && e.key === 'Escape') { e.preventDefault(); detenerManual(); } });
   el.camara.addEventListener('click', () => (s.camara.activa ? apagar() : encender()));
-  el.calibrar.addEventListener('click', () => { s.calibrando = []; el.calibrar.textContent = 'Calibrando…'; log('Calibración: muestra la mano IZQUIERDA abierta y relajada'); });
+  el.calibrar.addEventListener('click', () => { s.calibrando = []; el.calibrar.textContent = 'Calibrando…'; log('Calibración: muestra la mano IZQUIERDA abierta con los dedos hacia arriba'); });
   el.lado.addEventListener('click', () => {
     s.invertir = !s.invertir; el.lado.textContent = `Invertir manos: ${s.invertir ? 'sí' : 'no'}`;
     el.lado.setAttribute('aria-pressed', String(s.invertir)); ctl.detener('cambio de lateralidad');

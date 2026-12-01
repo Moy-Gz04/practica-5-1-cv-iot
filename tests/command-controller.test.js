@@ -6,8 +6,8 @@ import { MAPA_GESTOS, TIEMPOS } from '../assets/js/cv/config-cv.js';
 const flush = () => new Promise((r) => setImmediate(r));
 const S = {
   neutro: { simbolo: 'NEUTRO', tipo: 'neutro' },
-  avanzar: { simbolo: 'INCLINAR_ADELANTE', tipo: 'accion' },
-  atras: { simbolo: 'INCLINAR_ATRAS', tipo: 'accion' },
+  avanzar: { simbolo: 'IZQ_PALMA_ARRIBA', tipo: 'accion' },
+  atras: { simbolo: 'IZQ_PALMA_ABAJO', tipo: 'accion' },
   puños: { simbolo: 'AMBOS_PUNOS', tipo: 'parada' },
   conflicto: { simbolo: 'CONFLICTO', tipo: 'conflicto' },
   perdida: { simbolo: 'MANO_PERDIDA', tipo: 'perdida' },
@@ -65,11 +65,11 @@ test('filtro de 250 ms y sin ráfagas: un gesto sostenido = una solicitud', asyn
   assert.deepEqual(enviados, ['AVANZAR']);
 });
 
-test('tras iniciar o tras STOP hay que pasar por NEUTRO', async () => {
+test('un gesto estable se envía directo al habilitar (sin pasar por neutro)', async () => {
   const { c, enviados } = crear();
   c.iniciar(); c.armar();
   await mantener(c, S.avanzar, 0, 1000);
-  assert.equal(enviados.length, 0);
+  assert.deepEqual(enviados, ['AVANZAR']);
 });
 
 test('pérdida de una mano 200 ms → DETENER una sola vez', async () => {
@@ -100,14 +100,11 @@ test('conflicto entre manos → DETENER', async () => {
   assert.deepEqual(enviados, ['AVANZAR', 'DETENER']);
 });
 
-test('cambio de dirección: primero DETENER, después exige neutro', async () => {
+test('cambio de dirección: el nuevo comando reemplaza al anterior, una sola vez', async () => {
   const { c, enviados, t } = await armado();
-  let u = await mantener(c, S.avanzar, t, t + 400);
-  u = await mantener(c, S.atras, u, u + 1000);
-  assert.deepEqual(enviados, ['AVANZAR', 'DETENER']);
-  u = await mantener(c, S.neutro, u, u + 300);
-  await mantener(c, S.atras, u, u + 400);
-  assert.deepEqual(enviados, ['AVANZAR', 'DETENER', 'RETROCEDER']);
+  const u = await mantener(c, S.avanzar, t, t + 400);
+  await mantener(c, S.atras, u, u + 1000);
+  assert.deepEqual(enviados, ['AVANZAR', 'RETROCEDER']);
 });
 
 test('volver a neutro detiene el movimiento activo', async () => {

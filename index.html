@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=7">
   <link rel="stylesheet" href="assets/css/monitoreo.css?v=1">
   <link rel="stylesheet" href="assets/css/admin.css?v=2">
-  <link rel="stylesheet" href="assets/css/gestos.css?v=5">
+  <link rel="stylesheet" href="assets/css/gestos.css?v=6">
 </head>
 <body data-pantalla="login" data-control="rc" data-orient="h">
 
@@ -112,7 +112,7 @@
         <span class="mini mini-gestos" aria-hidden="true"><i class="mano"></i><i class="mano d"></i><i class="marco"></i></span>
         <strong>Gestos · Cámara</strong>
         <span class="opcion-modo">Ambas manos</span>
-        <p>La cámara detecta <b>21 puntos por mano</b>: la izquierda conduce y la derecha mueve brazo, pala y cabina. Dos puños = <b>ALTO</b>.</p>
+        <p>La cámara detecta <b>21 puntos por mano</b>: la palma izquierda conduce y la derecha mueve brazo, pala y luces. Dos puños = <b>ALTO</b>.</p>
       </button>
       <button type="button" class="opcion" data-elegir="voz">
         <span class="mini mini-voz" aria-hidden="true"><i class="ojo-m"></i><i class="ojo-m d"></i><i class="vent"></i></span>
@@ -468,7 +468,7 @@
   <!-- Guía visual de gestos (5.1) -->
   <dialog class="gx-guia" id="gx-guia" aria-labelledby="gx-guia-titulo">
     <header class="gx-guia-cab">
-      <div><h2 id="gx-guia-titulo">Guía de gestos</h2><p>Mantén el gesto <b>¼ de segundo</b> para que se envíe. Vuelve a la posición neutra entre un comando y otro.</p></div>
+      <div><h2 id="gx-guia-titulo">Guía de gestos</h2><p>Mantén el gesto <b>¼ de segundo</b>. Antes, pulsa <b>Habilitar envío</b> para que llegue al vehículo y al WebSocket.</p></div>
       <button type="button" class="btn-contorno" data-cerrar-guia aria-label="Cerrar la guía">Cerrar</button>
     </header>
     <nav class="gx-guia-tabs" role="tablist" aria-label="Grupos de gestos">

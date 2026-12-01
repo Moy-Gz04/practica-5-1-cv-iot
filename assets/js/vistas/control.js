@@ -102,7 +102,7 @@ export function iniciarControl() {
     if (tipo === 'gestos') {
       $('#marca-control').textContent = 'GESTOS';
       $('#lcd-modo').textContent = 'CÁMARA';
-      $('#ayuda').textContent = 'Mano izquierda: tracción por inclinación. Mano derecha: brazo, pala y cabina. Dos puños o ALTO: detener.';
+      $('#ayuda').textContent = 'Palma izquierda: arriba avanza, abajo retrocede, ladeada gira. Mano derecha: brazo, pala y luces. Dos puños o ALTO: detener.';
     }
     if (tipo === 'voz') {
       robot('reposo');

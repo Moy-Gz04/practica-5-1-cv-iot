@@ -29,32 +29,34 @@ export const UMBRALES = Object.freeze({
   DEDO_EXTENDIDO_GRADOS: 150,  // ángulo MCP-PIP-TIP mayor ⇒ dedo extendido
   DEDO_DOBLADO_GRADOS: 120,    // menor ⇒ doblado; entre ambos ⇒ dudoso
   PULGAR_EXTENDIDO: 0.55,      // distancia 4→5 / palma
-  PINZA_CERRADA: 0.30,         // distancia 4→8 / palma para CERRAR_PALA
-  PINZA_HISTERESIS: 0.08,
-  INCLINACION_GRADOS: 25,      // giro del vector 0→9 respecto al neutro
-  INCLINACION_HISTERESIS: 8,
-  ZONA_MUERTA_GRADOS: 12,
-  INCLINACION_MAXIMA: 75,      // más allá ⇒ mano invertida/fuera de rango ⇒ AMBIGUO
-  CABECEO: 0.30,               // (z9 - z0)/palma respecto al neutro
-  CABECEO_HISTERESIS: 0.08,
-  ZONA_MUERTA_CABECEO: 0.12,
-  PULGAR_DIRECCION: 0.35,      // |dx 2→4| / palma para ROTAR
+  // Mano izquierda (palma abierta): ángulo del vector 0→9 respecto al neutro calibrado
+  AVANZAR_MAX: 22,             // |a| ≤ 22° ⇒ dedos hacia arriba ⇒ AVANZAR
+  GIRO_MIN: 30, GIRO_MAX: 85,  // 30°–85° ⇒ palma ladeada ⇒ GIRAR
+  RETROCEDER_MIN: 140,         // |a| ≥ 140° ⇒ dedos hacia abajo ⇒ RETROCEDER
+  SENALAR_MIN: 45, SENALAR_MAX: 135, // solo índice señalando a un lado (ángulo 5→8)
+  HISTERESIS_GRADOS: 7,        // un sector elegido se conserva hasta salir de él más este margen
+  // Mano derecha
+  INDICE_VERTICAL: 50,         // índice hacia arriba (|a| ≤ 50) o hacia abajo (|a| ≥ 130)
+  PULGAR_ARRIBA: 40,           // pulgar arriba: |ángulo 2→4| ≤ 40
+  PINZA_ENTRAR: 0.33,          // distancia 4→8 / palma (con histéresis)
+  PINZA_SALIR: 0.45,
 });
 
 export const TIEMPOS = Object.freeze({ ESTABLE_MS: 250, PERDIDA_MS: 200 });
 
 /** Gesto → nombre real del catálogo (GET /vehiculos/{id}/comandos). id_comando/codigo se resuelven en vivo. */
 export const MAPA_GESTOS = Object.freeze({
-  INCLINAR_ADELANTE: 'AVANZAR',
-  INCLINAR_ATRAS: 'RETROCEDER',
-  INCLINAR_IZQUIERDA: 'GIRAR_IZQUIERDA',
-  INCLINAR_DERECHA: 'GIRAR_DERECHA',
-  INDICE: 'SUBIR_BRAZO',
-  INDICE_MEDIO: 'BAJAR_BRAZO',
-  PALMA_ABIERTA: 'ABRIR_PALA',
-  PINZA: 'CERRAR_PALA',
-  PULGAR_IZQUIERDA: 'ROTAR_IZQUIERDA',
-  PULGAR_DERECHA: 'ROTAR_DERECHA',
+  IZQ_PALMA_ARRIBA: 'AVANZAR',
+  IZQ_PALMA_ABAJO: 'RETROCEDER',
+  IZQ_INCLINADA_IZQUIERDA: 'GIRAR_IZQUIERDA',
+  IZQ_INCLINADA_DERECHA: 'GIRAR_DERECHA',
+  IZQ_INDICE_IZQUIERDA: 'ROTAR_IZQUIERDA',
+  IZQ_INDICE_DERECHA: 'ROTAR_DERECHA',
+  DER_INDICE_ARRIBA: 'SUBIR_BRAZO',
+  DER_INDICE_ABAJO: 'BAJAR_BRAZO',
+  DER_VICTORIA: 'ABRIR_PALA',
+  DER_PINZA_OK: 'CERRAR_PALA',
+  DER_PULGAR_ARRIBA: 'LUCES',
   AMBOS_PUNOS: 'DETENER',
 });
 

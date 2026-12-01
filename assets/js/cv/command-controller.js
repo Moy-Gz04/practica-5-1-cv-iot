@@ -175,10 +175,9 @@ export class ControladorComandos {
       if (this.activo && this.activo !== this.parada) this.detener('mano en neutro');
       return;
     }
-    if (this.requiereNeutro) return; // tras STOP no se reanuda solo
     const comando = this.mapa[simbolo];
     if (!comando || comando === this.activo) return; // sin mapeo o duplicado
-    if (this.activo && this.activo !== this.parada) { this.detener('cambio de movimiento'); return; } // un movimiento activo
+    // Un solo movimiento activo: el nuevo comando reemplaza al anterior (el backend guarda solo el último).
     this._solicitar(comando, `gesto ${simbolo}`);
   }
 

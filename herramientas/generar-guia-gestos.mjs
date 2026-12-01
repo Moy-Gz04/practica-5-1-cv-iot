@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { manoSintetica } from '../tests/sinteticos.js';
 import { clasificarMano } from '../assets/js/cv/gesture-engine.js';
 import { UMBRALES } from '../assets/js/cv/config-cv.js';
@@ -11,16 +11,17 @@ const conexiones = [
 ];
 
 const fichas = [
-  ['inclinar-adelante', { cabeceo: 0.5 }, 'Left', 'INCLINAR_ADELANTE', 'Mano izquierda inclinada hacia la cámara'],
-  ['inclinar-atras', { cabeceo: -0.5 }, 'Left', 'INCLINAR_ATRAS', 'Mano izquierda inclinada hacia ti'],
-  ['inclinar-izquierda', { inclinacion: -35 }, 'Left', 'INCLINAR_IZQUIERDA', 'Mano izquierda inclinada hacia la izquierda'],
-  ['inclinar-derecha', { inclinacion: 35 }, 'Left', 'INCLINAR_DERECHA', 'Mano izquierda inclinada hacia la derecha'],
-  ['indice', { extendidos: ['indice'], pulgar: 'dob' }, 'Right', 'INDICE', 'Mano derecha con el índice extendido'],
-  ['indice-medio', { extendidos: ['indice', 'medio'], pulgar: 'dob' }, 'Right', 'INDICE_MEDIO', 'Mano derecha con índice y medio extendidos'],
-  ['palma-abierta', {}, 'Right', 'PALMA_ABIERTA', 'Mano derecha con la palma abierta'],
-  ['pinza', { pulgar: 'pinza', extendidos: ['medio', 'anular', 'menique'] }, 'Right', 'PINZA', 'Mano derecha formando una pinza con pulgar e índice'],
-  ['pulgar-izquierda', { extendidos: [], pulgar: 'ext' }, 'Right', 'PULGAR_IZQUIERDA', 'Mano derecha con el pulgar hacia la izquierda'],
-  ['pulgar-derecha', { extendidos: [], pulgar: 'ext', reflejar: true }, 'Right', 'PULGAR_DERECHA', 'Mano derecha con el pulgar hacia la derecha'],
+  ['palma-arriba', { inclinacion: 0 }, 'Left', 'PALMA_ARRIBA', 'Mano izquierda con la palma hacia arriba'],
+  ['palma-abajo', { inclinacion: 180 }, 'Left', 'PALMA_ABAJO', 'Mano izquierda con la palma hacia abajo'],
+  ['inclinada-izquierda', { inclinacion: -55 }, 'Left', 'INCLINADA_IZQUIERDA', 'Mano izquierda inclinada hacia la izquierda'],
+  ['inclinada-derecha', { inclinacion: 55 }, 'Left', 'INCLINADA_DERECHA', 'Mano izquierda inclinada hacia la derecha'],
+  ['indice-izquierda', { extendidos: ['indice'], pulgar: 'dob', inclinacion: -90 }, 'Left', 'INDICE_IZQUIERDA', 'Mano izquierda con el índice hacia la izquierda'],
+  ['indice-derecha', { extendidos: ['indice'], pulgar: 'dob', inclinacion: 90 }, 'Left', 'INDICE_DERECHA', 'Mano izquierda con el índice hacia la derecha'],
+  ['indice-arriba', { extendidos: ['indice'], pulgar: 'dob' }, 'Right', 'INDICE_ARRIBA', 'Mano derecha con el índice hacia arriba'],
+  ['indice-abajo', { extendidos: ['indice'], pulgar: 'dob', inclinacion: 180 }, 'Right', 'INDICE_ABAJO', 'Mano derecha con el índice hacia abajo'],
+  ['victoria', { extendidos: ['indice', 'medio'], pulgar: 'dob' }, 'Right', 'VICTORIA', 'Mano derecha con índice y medio extendidos'],
+  ['pinza-ok', { pulgar: 'pinza', extendidos: ['medio', 'anular', 'menique'] }, 'Right', 'PINZA_OK', 'Mano derecha formando una pinza con pulgar e índice'],
+  ['pulgar-arriba', { extendidos: [], pulgar: 'ext', inclinacion: 60 }, 'Right', 'PULGAR_ARRIBA', 'Mano derecha con el pulgar hacia arriba'],
 ].map(([nombre, pose, mano, esperado, titulo]) => ({
   nombre, titulo, manos: [{ mano, esperado, pose,
     landmarks: manoSintetica({ centro: [0.5, 0.85], L: 0.4, ...pose }) }],
@@ -55,7 +56,7 @@ function limites(puntos) {
   };
 }
 
-function proyectar({ landmarks, mano, pose }, acortar, doble) {
+function proyectar({ landmarks, mano, pose }, doble) {
   // Solo la ilustración usa la inclinación opuesta antes del espejo.
   let dibujo = mano === 'Left' && pose?.inclinacion
     ? manoSintetica({ centro: [0.5, 0.85], L: 0.4, ...pose, inclinacion: -pose.inclinacion })
@@ -63,8 +64,7 @@ function proyectar({ landmarks, mano, pose }, acortar, doble) {
   const centro = landmarks[0].x;
   dibujo = dibujo.map(({ x, y }) => ({
     x: 20 + 200 * (mano === 'Left' ? 2 * centro - x : x),
-    // Compensar el escorzo para mantener una silueta grande.
-    y: 20 + 200 * (landmarks[0].y + (y - landmarks[0].y) * (acortar ? 0.96 : 1)),
+    y: 20 + 200 * y,
   }));
   const caja = limites(dibujo);
   const dx = (doble ? 20 + 200 * centro : 120) - (caja.izquierda + caja.derecha) / 2;
@@ -85,24 +85,25 @@ function indicacion(nombre, puntos) {
   const y = numero(caja.abajo + 19);
   const medio = numero((caja.arriba + caja.abajo) / 2);
   const trazos = {
-    'inclinar-adelante': `M ${x} ${medio + 32} V ${medio - 32} M ${x - 8} ${medio - 20} L ${x} ${medio - 32} L ${x + 8} ${medio - 20}`,
-    'inclinar-atras': `M ${x} ${medio - 32} V ${medio + 32} M ${x - 8} ${medio + 20} L ${x} ${medio + 32} L ${x + 8} ${medio + 20}`,
-    'inclinar-izquierda': `M 151 ${y} H 89 M 99 ${y - 7} L 89 ${y} L 99 ${y + 7}`,
-    'inclinar-derecha': `M 89 ${y} H 151 M 141 ${y - 7} L 151 ${y} L 141 ${y + 7}`,
-    'pulgar-izquierda': `M 151 ${y} H 89 M 99 ${y - 7} L 89 ${y} L 99 ${y + 7}`,
-    'pulgar-derecha': `M 89 ${y} H 151 M 141 ${y - 7} L 151 ${y} L 141 ${y + 7}`,
+    'palma-arriba': `M ${x} ${medio + 32} V ${medio - 32} M ${x - 8} ${medio - 20} L ${x} ${medio - 32} L ${x + 8} ${medio - 20}`,
+    'palma-abajo': `M ${x} ${medio - 32} V ${medio + 32} M ${x - 8} ${medio + 20} L ${x} ${medio + 32} L ${x + 8} ${medio + 20}`,
+    'inclinada-izquierda': 'M 53 157 Q 21 139 37 105 M 26 111 L 37 105 L 41 118',
+    'inclinada-derecha': 'M 187 157 Q 219 139 203 105 M 214 111 L 203 105 L 199 118',
+    'indice-izquierda': `M 151 ${y} H 89 M 99 ${y - 7} L 89 ${y} L 99 ${y + 7}`,
+    'indice-derecha': `M 89 ${y} H 151 M 141 ${y - 7} L 151 ${y} L 141 ${y + 7}`,
+    'indice-arriba': `M ${x} ${medio + 32} V ${medio - 32} M ${x - 8} ${medio - 20} L ${x} ${medio - 32} L ${x + 8} ${medio - 20}`,
+    'indice-abajo': `M ${x} ${medio - 32} V ${medio + 32} M ${x - 8} ${medio + 20} L ${x} ${medio + 32} L ${x + 8} ${medio + 20}`,
   };
   let dibujo = trazos[nombre] ? `    <path d="${trazos[nombre]}"/>` : '';
-  if (nombre === 'pinza') {
+  if (nombre === 'pinza-ok') {
     dibujo = `    <circle cx="${numero((puntos[4].x + puntos[8].x) / 2)}" cy="${numero((puntos[4].y + puntos[8].y) / 2)}" r="12"/>`;
   }
-  const texto = nombre === 'inclinar-adelante' ? 'HACIA LA CÁMARA' : nombre === 'inclinar-atras' ? 'HACIA TI' : '';
+  const texto = nombre === 'palma-arriba' ? 'AVANZAR' : nombre === 'palma-abajo' ? 'RETROCEDER' : '';
   return `  <g stroke="#5B86FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.9">\n${dibujo}\n  </g>${texto ? `\n  <text x="120" y="224" text-anchor="middle" font-family="Orbitron, Segoe UI, sans-serif" font-size="11" letter-spacing="1" fill="#5B86FF" opacity="0.9">${texto}</text>` : ''}`;
 }
 
 function dibujar(ficha) {
-  const acortar = ['inclinar-adelante', 'inclinar-atras'].includes(ficha.nombre);
-  const manos = ficha.manos.map(mano => ({ puntos: proyectar(mano, acortar, ficha.manos.length === 2), mano: mano.mano }));
+  const manos = ficha.manos.map(mano => ({ puntos: proyectar(mano, ficha.manos.length === 2), mano: mano.mano }));
   const rotulo = manos.length === 2 ? 'AMBAS' : manos[0].mano === 'Left' ? 'MANO IZQ' : 'MANO DER';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="titulo">
   <title id="titulo">${escapar(ficha.titulo)}</title>
@@ -118,5 +119,11 @@ const destino = new URL('../assets/img/gestos/', import.meta.url);
 await mkdir(destino, { recursive: true });
 for (const ficha of fichas) {
   await writeFile(new URL(`${ficha.nombre}.svg`, destino), dibujar(ficha), 'utf8');
+}
+const vigentes = new Set(fichas.map(ficha => `${ficha.nombre}.svg`));
+for (const archivo of await readdir(destino, { withFileTypes: true })) {
+  if (archivo.isFile() && archivo.name.toLowerCase().endsWith('.svg') && !vigentes.has(archivo.name)) {
+    await unlink(new URL(archivo.name, destino));
+  }
 }
 console.log(`Guía generada: ${fichas.length} SVG en assets/img/gestos/; todas las manos validadas con el motor real.`);
