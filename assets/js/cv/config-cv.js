@@ -1,20 +1,11 @@
 /**
- * config.js — Configuración central SIN secretos.
- * Los contratos salen del Swagger real: https://13-218-5-111.sslip.io/docs
- * El token de sesión se obtiene en tiempo de ejecución (POST /auth/login o POST /publico/prueba)
- * y solo vive en memoria; nunca se escribe en este archivo ni en el repositorio.
+ * config-cv.js — Configuración SOLO de visión por computadora (sin secretos).
+ * API, WSS, sesión y timeouts se reutilizan de CONTROL (assets/js/config.js y servicios/): no se duplican contratos.
  */
-export const CONFIG = Object.freeze({
-  API_BASE_URL: 'https://13-218-5-111.sslip.io',
-  WS_BASE_URL: 'wss://13-218-5-111.sslip.io/ws/vehiculos', // + /{id_vehiculo}?token=<Bearer>
-  SWAGGER_URL: 'https://13-218-5-111.sslip.io/docs',
+export const CONFIG_CV = Object.freeze({
   ORIGEN: 'WEB-CV',            // campo "origen" del movimiento (máx. 30 caracteres)
   MODO_MOVIMIENTO: 'continuo', // toque | continuo | mantener (el backend lo fuerza a "toque" para invitados)
-  TIMEOUT_MS: 5000,
-  SALUD_CADA_MS: 15000,
   CORRELACION_MS: 4000,        // ventana para emparejar HTTP aceptado ↔ evento WSS "movimiento"
-
-  WS: Object.freeze({ PING_MS: 20000, REINTENTOS: 5, ESPERA_BASE_MS: 1000, ESPERA_MAX_MS: 15000 }),
 
   MEDIAPIPE: Object.freeze({
     VERSION: '0.10.14',

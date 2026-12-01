@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UMBRALES } from '../js/config.js';
-import { clasificarMano, combinarManos, calcularNeutro, medirMano, angulo } from '../js/gesture-engine.js';
+import { UMBRALES } from '../assets/js/cv/config-cv.js';
+import { clasificarMano, combinarManos, calcularNeutro, medirMano, angulo } from '../assets/js/cv/gesture-engine.js';
 import { manoSintetica, sinEspejo } from './sinteticos.js';
 
 const op = (extra = {}) => ({ umbrales: UMBRALES, aspecto: 1, espejo: false, ...extra });

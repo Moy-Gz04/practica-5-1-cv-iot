@@ -1,112 +1,487 @@
 <!doctype html>
-<html lang="es-MX">
+<html lang="es" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Práctica 5.1 · Visión por computadora para IoT</title>
-  <meta name="description" content="Reconocimiento de gestos de ambas manos con MediaPipe para el vehículo IoT (REST + WSS en AWS).">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05070C">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Control Excavadora IoT · Gestos</title>
+  <meta name="description" content="Plataforma IoT: CONTROL y MONITOREO en tiempo real del vehículo (FastAPI en AWS, WSS y Amazon RDS).">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23D9DDE4%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%228%22 fill=%22%232250D9%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/css/app.css?v=7">
+  <link rel="stylesheet" href="assets/css/monitoreo.css?v=1">
+  <link rel="stylesheet" href="assets/css/admin.css?v=2">
+  <link rel="stylesheet" href="assets/css/gestos.css?v=4">
 </head>
-<body>
-  <a class="visually-hidden-focusable salto" href="#btn-detener">Ir al botón DETENER</a>
+<body data-pantalla="login" data-control="rc" data-orient="h">
 
-  <header class="barra">
-    <div class="marca">
-      <img src="favicon.svg" alt="" width="34" height="34">
-      <div>
-        <h1>Gestos → Vehículo IoT</h1>
-        <p>Práctica 5.1 · MediaPipe Hand Landmarker · REST + WSS en AWS</p>
-      </div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- ===================== CABECERA: navegación + 3 indicadores independientes ===================== -->
+  <header class="cabecera" id="cabecera">
+    <nav class="nav-vistas" aria-label="Secciones de la plataforma">
+      <span class="nav-marca" aria-hidden="true"><i></i></span>
+      <a href="#/control" class="nav-vista" data-ir="control">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10v5M5.5 12.5h5M15.5 11.5h.01M17.5 13.5h.01"/></svg><span>Control</span>
+      </a>
+      <a href="#/monitoreo" class="nav-vista" data-ir="monitoreo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Monitoreo</span>
+      </a>
+      <a href="#/admin" class="nav-vista" data-ir="admin">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Administración</span>
+      </a>
+    </nav>
+    <div class="sesion-chip" id="sesion-chip" hidden>
+      <span class="sesion-quien"><b id="sesion-nombre">—</b><small id="sesion-rol">—</small></span>
+      <button type="button" class="btn-salir" data-accion="salir">Salir</button>
     </div>
-    <ul class="indicadores" aria-label="Estado de los servicios">
-      <li><span class="punto" data-ind="camara" data-estado="apagado"></span>Cámara <b id="ind-camara">apagada</b></li>
-      <li><span class="punto" data-ind="wss" data-estado="apagado"></span>WSS <b id="ind-wss">sin sesión</b></li>
-      <li><span class="punto" data-ind="api" data-estado="apagado"></span>API AWS <b id="ind-api">sin verificar</b></li>
-      <li><span class="punto" data-ind="rds" data-estado="apagado"></span>RDS <b id="ind-rds">sin verificar</b></li>
-    </ul>
-    <div class="estado-maquina" role="status" aria-live="polite">
-      <span class="etq">Estado</span><span id="estado" class="chip-estado" data-estado="DESARMADO">DESARMADO</span>
+    <div class="banner-prueba" id="banner-prueba" role="status" aria-live="polite" hidden>
+      <span>Prueba de invitado</span><b id="prueba-reloj">05:00</b>
+      <button type="button" class="btn-salir" data-accion="terminar-prueba">Terminar</button>
+    </div>
+    <div class="estados" aria-label="Estado de las conexiones">
+      <span class="estado" id="est-ws" data-indicador="ws" data-corto="WSS" data-nivel="mal" role="status" aria-live="polite">
+        <i aria-hidden="true"></i><b>WebSocket WSS</b><span class="estado-txt">Desconectado</span>
+      </span>
+      <span class="estado" id="est-api" data-indicador="api" data-corto="AWS" data-nivel="espera" role="status" aria-live="polite">
+        <i aria-hidden="true"></i><b>Servidor AWS · API</b><span class="estado-txt">Comprobando</span>
+      </span>
+      <span class="estado" id="est-rds" data-indicador="rds" data-corto="RDS" data-nivel="neutro" role="status" aria-live="polite">
+        <i aria-hidden="true"></i><b>Amazon RDS</b><span class="estado-txt">Sin verificar</span>
+      </span>
     </div>
   </header>
+  <main id="contenido">
 
-  <main class="tablero">
-    <section class="escenario" aria-label="Cámara y landmarks">
-      <div class="lienzo" id="lienzo">
-        <video id="video" playsinline muted aria-label="Vista de la cámara (no se graba ni se transmite)"></video>
-        <canvas id="capa" aria-hidden="true"></canvas>
-        <div class="aviso-lienzo" id="aviso-lienzo">
-          <strong>Cámara apagada</strong>
-          <span>El video se procesa solo en este navegador; no se graba ni se envía a la nube.</span>
+  <!-- ===================== CONEXIÓN (entrada automática, sin login) ===================== -->
+  <section class="pantalla login" id="pantalla-login" aria-labelledby="login-titulo">
+    <div class="login-tarjeta">
+      <div class="login-marca">
+        <span class="login-logo" aria-hidden="true"><i></i></span>
+        <div>
+          <h1 id="login-titulo">Excavadora IoT</h1>
+          <p>Centro de control remoto</p>
         </div>
       </div>
-      <div class="lecturas" aria-live="polite">
-        <div class="lectura"><span>Mano izquierda · desplazamiento</span><b id="g-izq">—</b></div>
-        <div class="lectura"><span>Mano derecha · mecanismos</span><b id="g-der">—</b></div>
-        <div class="lectura"><span>Símbolo combinado</span><b id="g-simbolo">—</b>
-          <div class="progreso" aria-hidden="true"><i id="g-progreso"></i></div></div>
-        <div class="lectura"><span>Comando solicitado</span><b id="r-comando">—</b></div>
-        <div class="lectura"><span>Aceptación HTTP</span><b id="r-http">—</b></div>
-        <div class="lectura"><span>Último evento WSS</span><b id="r-wss">—</b></div>
+      <p class="login-nota" id="login-estado">Conectando con el servidor…</p>
+      <form class="login-form" id="login-form" novalidate autocomplete="on">
+        <label for="login-correo">Correo</label>
+        <input id="login-correo" name="correo" type="email" class="form-control" required maxlength="120" autocomplete="username" inputmode="email" placeholder="tu@correo.com">
+        <label for="login-password">Contraseña</label>
+        <input id="login-password" name="password" type="password" class="form-control" required maxlength="128" autocomplete="current-password">
+        <button type="submit" class="btn-azul">Iniciar sesión</button>
+      </form>
+      <p class="login-error" id="login-error" role="alert"></p>
+      <button type="button" class="btn-azul" id="login-reintentar" hidden>Reintentar</button>
+      <div class="login-invitado">
+        <span>¿Aún no tienes una excavadora?</span>
+        <a href="#/admin" class="btn-contorno" data-ir-catalogo>Prueba nuestros vehículos IoT</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <aside class="panel" aria-label="Controles">
-      <section class="bloque">
-        <h2>Controles</h2>
-        <div class="botones">
-          <button id="btn-camara" class="btn btn-primary">Iniciar cámara</button>
-          <button id="btn-calibrar" class="btn btn-outline-primary" disabled>Calibrar neutro</button>
-          <button id="btn-armar" class="btn btn-outline-success" disabled aria-pressed="false">Habilitar envío</button>
-          <button id="btn-lateralidad" class="btn btn-outline-secondary" aria-pressed="true">Invertir lateralidad: sí</button>
-        </div>
-        <button id="btn-detener" class="btn btn-danger detener" aria-keyshortcuts="Escape Space">
-          DETENER <small>Esc / Espacio</small>
+  <!-- ===================== SELECTOR ===================== -->
+  <section class="pantalla selector" id="pantalla-selector" aria-labelledby="sel-titulo">
+    <header class="selector-cab">
+      <h1 id="sel-titulo">Elige tu control</h1>
+    </header>
+    <div class="selector-opciones">
+      <button type="button" class="opcion" data-elegir="rc">
+        <span class="mini mini-rc" aria-hidden="true"><i class="ant"></i><i class="pad"></i><i class="pad d"></i><i class="pant"></i></span>
+        <strong>RC Clásico</strong>
+        <span class="opcion-modo">Un pulso</span>
+        <p>Tocas un botón y la excavadora sigue moviéndose hasta que eliges otra acción o presionas <b>ALTO</b>.</p>
+      </button>
+      <button type="button" class="opcion" data-elegir="pad">
+        <span class="mini mini-pad" aria-hidden="true"><i class="pad"></i><i class="bot"></i><i class="pant"></i></span>
+        <strong>Gamepad</strong>
+        <span class="opcion-modo">Mantener presionado</span>
+        <p>Se mueve solo mientras mantienes el botón presionado; al soltarlo se detiene.</p>
+      </button>
+      <button type="button" class="opcion" data-elegir="joy">
+        <span class="mini mini-joy" aria-hidden="true"><i class="base"></i><i class="perilla"></i></span>
+        <strong>Joystick</strong>
+        <span class="opcion-modo">Arrastrar</span>
+        <p>Arrastra la perilla para avanzar, retroceder o girar; al soltarla vuelve al centro y la excavadora se <b>detiene</b>.</p>
+      </button>
+      <button type="button" class="opcion" data-elegir="gestos">
+        <span class="mini mini-gestos" aria-hidden="true"><i class="mano"></i><i class="mano d"></i><i class="marco"></i></span>
+        <strong>Gestos · Cámara</strong>
+        <span class="opcion-modo">Ambas manos</span>
+        <p>La cámara detecta <b>21 puntos por mano</b>: la izquierda conduce y la derecha mueve brazo, pala y cabina. Dos puños = <b>ALTO</b>.</p>
+      </button>
+      <button type="button" class="opcion" data-elegir="voz">
+        <span class="mini mini-voz" aria-hidden="true"><i class="ojo-m"></i><i class="ojo-m d"></i><i class="vent"></i></span>
+        <strong>Demon · Voz</strong>
+        <span class="opcion-modo">Hablando</span>
+        <p>Un mini robot que escucha tus órdenes: dile <b>“avanza”</b>, <b>“sube el brazo”</b> o <b>“alto”</b>.</p>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== CONTROL ===================== -->
+  <section class="pantalla control" id="pantalla-control" aria-label="Control remoto">
+    <div class="escena" id="escena">
+      <header class="barra">
+        <button type="button" class="chip" data-accion="cambiar" aria-label="Cambiar de control">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Controles</span>
         </button>
-        <p class="nota" id="nota-modo">Modo local: los gestos se interpretan y simulan; no se envía nada.</p>
-      </section>
+        <label class="chip chip-select" for="vehiculo"><span class="sr">Unidad</span><select id="vehiculo" data-selector-vehiculo></select></label>
+        <button type="button" class="chip" data-accion="girar" aria-label="Girar el control">
+          <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg><span id="txt-girar">Vertical</span>
+        </button>
+        <a href="#/monitoreo" class="chip chip-monitoreo" aria-label="Ir a Monitoreo">
+          <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7"/></svg><span>Monitoreo</span>
+        </a>
+        <button type="button" class="chip" data-accion="hoja" data-tab="demos" aria-label="Rutinas y bitácora">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Menú</span>
+        </button>
+      </header>
 
-      <section class="bloque">
-        <h2>Sesión con la API</h2>
-        <form id="form-login" class="sesion" autocomplete="on">
-          <label class="visually-hidden" for="correo">Correo</label>
-          <input id="correo" class="form-control form-control-sm" type="email" placeholder="correo" required autocomplete="username">
-          <label class="visually-hidden" for="password">Contraseña</label>
-          <input id="password" class="form-control form-control-sm" type="password" placeholder="contraseña" required autocomplete="current-password">
-          <button class="btn btn-sm btn-dark" type="submit">Entrar</button>
-          <button class="btn btn-sm btn-outline-dark" type="button" id="btn-invitado">Prueba invitado</button>
-        </form>
-        <div class="sesion-activa" id="sesion-activa" hidden>
-          <label for="vehiculo" class="visually-hidden">Vehículo</label>
-          <select id="vehiculo" class="form-select form-select-sm"></select>
-          <button class="btn btn-sm btn-outline-dark" type="button" id="btn-salir">Cerrar sesión</button>
+      <div class="remoto" id="remoto">
+        <i class="antena" aria-hidden="true"><b></b></i>
+        <div class="carcasa">
+          <span class="led" id="led" aria-hidden="true"></span>
+          <span class="marca-control" id="marca-control">RC·CLÁSICO</span>
+
+          <!-- Pantalla LCD -->
+          <div class="lcd" id="lcd" aria-live="polite">
+            <div class="lcd-fila"><span id="lcd-enlace">SIN ENLACE</span><span id="lcd-modo">PULSO</span></div>
+            <div class="lcd-cmd" id="lcd-cmd">—</div>
+            <div class="lcd-fila"><span id="lcd-info">LISTO</span><span id="lcd-hora">--:--</span></div>
+            <div class="lcd-barra"><i id="lcd-barra"></i></div>
+          </div>
+
+          <!-- Tracción -->
+          <div class="grupo grupo-traccion">
+            <span class="grupo-titulo">Tracción</span>
+            <div class="cruz">
+              <button type="button" class="tecla t-arr" data-cmd="AVANZAR" aria-label="Avanzar"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z"/></svg></button>
+              <button type="button" class="tecla t-izq" data-cmd="GIRAR_IZQUIERDA" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M5 12l9-7v14z"/></svg></button>
+              <span class="cruz-centro" aria-hidden="true"></span>
+              <button type="button" class="tecla t-der" data-cmd="GIRAR_DERECHA" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M19 12l-9 7V5z"/></svg></button>
+              <button type="button" class="tecla t-aba" data-cmd="RETROCEDER" aria-label="Retroceder"><svg viewBox="0 0 24 24"><path d="M12 19l-7-9h14z"/></svg></button>
+            </div>
+            <!-- Joystick: solo en el modo Joystick; reemplaza la cruz de tracción -->
+            <div class="joy" id="joy" aria-label="Joystick de tracción: arrastra para mover, suelta para detener">
+              <span class="joy-flecha f-arr" aria-hidden="true"></span>
+              <span class="joy-flecha f-aba" aria-hidden="true"></span>
+              <span class="joy-flecha f-izq" aria-hidden="true"></span>
+              <span class="joy-flecha f-der" aria-hidden="true"></span>
+              <span class="joy-neutral" aria-hidden="true"></span>
+              <span class="joy-perilla" id="joy-perilla" aria-hidden="true"></span>
+            </div>
+            <span class="joy-dir" id="joy-dir" aria-live="polite">Neutral</span>
+          </div>
+
+          <!-- Centro -->
+          <div class="grupo grupo-centro">
+            <button type="button" class="alto" data-cmd="DETENER" aria-label="Alto: detener todo"><span>ALTO</span></button>
+            <div class="mini-botones">
+              <button type="button" class="pildora" data-accion="hoja" data-tab="demos">DEMO</button>
+              <button type="button" class="pildora" data-accion="hoja" data-tab="historial">LOG</button>
+              <button type="button" class="pildora" data-accion="wifi" aria-label="Borrar el Wi-Fi guardado en la excavadora">WI-FI</button>
+              <button type="button" class="pildora pildora-voz" data-accion="voz" aria-pressed="false" aria-label="Control por voz">VOZ</button>
+            </div>
+          </div>
+
+          <!-- Brazo y cabina -->
+          <div class="grupo grupo-brazo">
+            <span class="grupo-titulo">Brazo · Cabina</span>
+            <div class="cruz cruz-brazo">
+              <button type="button" class="tecla b-arr" data-cmd="SUBIR_BRAZO" aria-label="Subir brazo"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z"/></svg><em>SUBIR</em></button>
+              <button type="button" class="tecla b-izq" data-cmd="ROTAR_IZQUIERDA" aria-label="Rotar cabina a la izquierda"><svg viewBox="0 0 24 24"><path d="M4 12a7 7 0 0 1 12-5l2 2M18 4v5h-5"/></svg><em>ROT</em></button>
+              <span class="cruz-centro" aria-hidden="true"></span>
+              <button type="button" class="tecla b-der" data-cmd="ROTAR_DERECHA" aria-label="Rotar cabina a la derecha"><svg viewBox="0 0 24 24"><path d="M20 12a7 7 0 0 0-12-5L6 9M6 4v5h5"/></svg><em>ROT</em></button>
+              <button type="button" class="tecla b-aba" data-cmd="BAJAR_BRAZO" aria-label="Bajar brazo"><svg viewBox="0 0 24 24"><path d="M12 19l-7-9h14z"/></svg><em>BAJAR</em></button>
+            </div>
+          </div>
+
+          <!-- Funciones del control físico (2.º 74HC595): un toque corto, como presionar el botón -->
+          <div class="funciones">
+            <button type="button" class="funcion" data-cmd="ENCENDER" data-sostener aria-label="Encender o apagar (mantén presionado para apagar)"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><em>ON/OFF</em></button>
+            <button type="button" class="funcion" data-cmd="LUCES" data-toque aria-label="Luces"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><em>LED</em></button>
+            <button type="button" class="funcion" data-cmd="SONIDO" data-toque aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><em>SONIDO</em></button>
+            <button type="button" class="funcion" data-cmd="DEMO_FISICA" data-toque aria-label="Demo aleatoria infinita: sigue hasta tocar otro botón o ALTO"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg><em>DEMO</em></button>
+          </div>
         </div>
-        <p class="nota" id="nota-sesion">El token vive solo en memoria de esta pestaña.</p>
-      </section>
+      </div>
 
-      <section class="bloque">
-        <h2>Leyenda de gestos</h2>
-        <table class="leyenda">
-          <thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th></tr></thead>
-          <tbody id="leyenda"></tbody>
-        </table>
-      </section>
+      <!-- ===== Control por voz: robot "Demon" (solo se ve con data-control="voz") ===== -->
+      <!-- Gestos (Práctica 5.1): MediaPipe Hand Landmarker; reemplaza al control mientras está activo -->
+      <div class="gestos-escena" id="gestos-escena" aria-label="Control por gestos">
+        <div class="gx-camara" id="gx-camara">
+          <video id="gx-video" playsinline muted aria-label="Vista de la cámara (no se graba ni se transmite)"></video>
+          <canvas id="gx-capa" aria-hidden="true"></canvas>
+          <div class="gx-aviso" id="gx-aviso"><b>CÁMARA APAGADA</b><span>El video se procesa solo en este navegador: no se graba ni se envía a la nube.</span></div>
+        </div>
+        <div class="gx-panel">
+          <div class="lcd gx-lcd" aria-live="polite">
+            <div class="lcd-fila"><span id="gx-estado">DESARMADO</span><span id="gx-modo">GESTOS</span></div>
+            <div class="lcd-cmd" id="gx-cmd">—</div>
+            <div class="lcd-fila"><span id="gx-http">HTTP —</span><span id="gx-hora">--:--</span></div>
+            <div class="lcd-barra"><i id="gx-barra"></i></div>
+          </div>
+          <dl class="gx-lecturas">
+            <div><dt>Mano izquierda · tracción</dt><dd id="gx-izq">—</dd></div>
+            <div><dt>Mano derecha · brazo</dt><dd id="gx-der">—</dd></div>
+            <div><dt>Gesto combinado</dt><dd id="gx-simbolo">—</dd></div>
+            <div><dt>Último evento WSS</dt><dd id="gx-wss">—</dd></div>
+          </dl>
+          <div class="gx-botones">
+            <button type="button" class="btn-azul" id="gx-btn-camara">Iniciar cámara</button>
+            <button type="button" class="btn-contorno" id="gx-btn-calibrar" disabled>Calibrar neutro</button>
+            <button type="button" class="btn-contorno" id="gx-btn-armar" aria-pressed="false">Habilitar envío</button>
+            <button type="button" class="btn-contorno" id="gx-btn-lado" aria-pressed="true">Invertir manos: sí</button>
+          </div>
+          <div class="gx-alto-fila">
+            <button type="button" class="alto" id="gx-alto" aria-keyshortcuts="Escape" aria-label="Alto: detener (Esc)"><span>ALTO</span></button>
+            <p class="gx-nota" id="gx-nota">Modo local: los gestos se interpretan y simulan; no se envía nada.</p>
+          </div>
+          <details class="gx-leyenda">
+            <summary>Leyenda de gestos</summary>
+            <table><thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th></tr></thead><tbody id="gx-leyenda"></tbody></table>
+          </details>
+          <ol class="gx-consola" id="gx-consola" aria-live="polite" aria-label="Bitácora de gestos"></ol>
+        </div>
+      </div>
 
-      <section class="bloque consola-bloque">
-        <h2>Consola</h2>
-        <ol id="consola" class="consola" aria-live="polite" aria-label="Últimos eventos"></ol>
-      </section>
-    </aside>
+      <div class="robot-escena" id="robot-escena">
+        <div class="robot" id="robot" data-estado="reposo" data-mira="">
+          <div class="robot-antena" aria-hidden="true"><i></i></div>
+          <div class="robot-cuerpo">
+            <div class="robot-tornillos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="robot-cara" aria-hidden="true">
+              <div class="ojo"><i class="brillo"></i></div>
+              <div class="ojo"><i class="brillo"></i></div>
+              <span class="mejilla izq"></span><span class="mejilla der"></span>
+              <span class="boca"></span>
+            </div>
+            <div class="robot-ventana" aria-label="Interior: ESP32, 74HC595 y optoacopladores">
+              <svg viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6b45"/><stop offset="1" stop-color="#0f3d27"/></linearGradient>
+                </defs>
+                <rect width="320" height="130" fill="#0b0d12"/>
+                <!-- placa del ESP32 -->
+                <g transform="translate(10 22)">
+                  <rect width="92" height="86" rx="5" fill="url(#pcb)"/>
+                  <rect x="18" y="10" width="56" height="40" rx="2" fill="#c9ced7"/><rect x="22" y="14" width="48" height="32" rx="1" fill="#9aa1ad"/>
+                  <text x="46" y="34" class="chip-et">ESP32</text>
+                  <rect x="30" y="58" width="32" height="14" rx="1" fill="#111"/><text x="46" y="68" class="chip-et chico">HC595</text>
+                  <circle class="esp-led" cx="10" cy="76" r="3"/>
+                  <g fill="#d4a017"><rect x="6" y="2" width="4" height="4"/><rect x="14" y="2" width="4" height="4"/><rect x="22" y="2" width="4" height="4"/><rect x="30" y="2" width="4" height="4"/><rect x="38" y="2" width="4" height="4"/><rect x="46" y="2" width="4" height="4"/><rect x="54" y="2" width="4" height="4"/><rect x="62" y="2" width="4" height="4"/><rect x="70" y="2" width="4" height="4"/><rect x="78" y="2" width="4" height="4"/></g>
+                </g>
+                <!-- placa de optoacopladores -->
+                <rect x="108" y="8" width="204" height="114" rx="5" fill="url(#pcb)"/>
+                <g class="opto" data-opto="AVANZAR" transform="translate(118 18)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">AVZ</text></g><g class="opto" data-opto="RETROCEDER" transform="translate(164 18)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">RET</text></g><g class="opto" data-opto="GIRAR_IZQUIERDA" transform="translate(210 18)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">G-I</text></g><g class="opto" data-opto="GIRAR_DERECHA" transform="translate(256 18)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">G-D</text></g><g class="opto" data-opto="SUBIR_BRAZO" transform="translate(118 74)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">SUB</text></g><g class="opto" data-opto="BAJAR_BRAZO" transform="translate(164 74)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">BAJ</text></g><g class="opto" data-opto="ROTAR_IZQUIERDA" transform="translate(210 74)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">R-I</text></g><g class="opto" data-opto="ROTAR_DERECHA" transform="translate(256 74)"><rect class="opto-cuerpo" width="30" height="22" rx="2"/><circle cx="5" cy="5" r="1.6" fill="#555"/><text x="15" y="14.5">PC817</text><rect class="pata" x="4" y="-4" width="2.4" height="4"/><rect class="pata" x="4" y="22" width="2.4" height="4"/><rect class="pata" x="11" y="-4" width="2.4" height="4"/><rect class="pata" x="11" y="22" width="2.4" height="4"/><rect class="pata" x="18" y="-4" width="2.4" height="4"/><rect class="pata" x="18" y="22" width="2.4" height="4"/><rect class="pata" x="25" y="-4" width="2.4" height="4"/><rect class="pata" x="25" y="22" width="2.4" height="4"/><circle class="opto-led" cx="15" cy="34" r="3"/><text class="opto-et" x="15" y="47">R-D</text></g>
+                <!-- clemas verdes -->
+                <g class="clemas"><rect x="114" y="114" width="20" height="12" rx="1"/><rect x="138" y="114" width="20" height="12" rx="1"/><rect x="162" y="114" width="20" height="12" rx="1"/><rect x="186" y="114" width="20" height="12" rx="1"/><rect x="210" y="114" width="20" height="12" rx="1"/><rect x="234" y="114" width="20" height="12" rx="1"/><rect x="258" y="114" width="20" height="12" rx="1"/><rect x="282" y="114" width="20" height="12" rx="1"/></g>
+                <!-- cables -->
+                <g class="cables" fill="none" stroke-linecap="round" stroke-width="3">
+                  <path stroke="#f2c94c" d="M30 22 C 40 -10, 90 -6, 120 20"/>
+                  <path stroke="#f5f5f5" d="M44 22 C 60 -14, 140 -10, 170 18"/>
+                  <path stroke="#3b6fe0" d="M58 22 C 80 -12, 200 -12, 216 18"/>
+                  <path stroke="#8a5a2b" d="M72 22 C 100 -8, 240 -14, 262 18"/>
+                  <path stroke="#f5f5f5" d="M20 108 C 40 140, 120 140, 124 126"/>
+                  <path stroke="#3b6fe0" d="M36 108 C 60 150, 170 146, 172 126"/>
+                  <path stroke="#f2c94c" d="M52 108 C 80 150, 230 150, 244 126"/>
+                </g>
+              </svg>
+              <i class="reflejo" aria-hidden="true"></i>
+            </div>
+            <div class="robot-placa"><span class="robot-led" aria-hidden="true"></span><b>DEMON</b><small>IoT · VOZ</small></div>
+          </div>
+          <div class="robot-sombra" aria-hidden="true"></div>
+        </div>
+
+
+        <div class="robot-controles">
+          <button type="button" class="robot-mic" data-accion="voz" aria-pressed="false" aria-label="Escuchar orden de voz">
+            <span class="ondas" aria-hidden="true"><i></i><i></i><i></i></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button type="button" class="robot-alto" data-accion="robot-alto" aria-label="Alto: detener todo">ALTO</button>
+        </div>
+        <div class="robot-pantalla" role="status" aria-live="polite">
+          <div class="rp-fila"><span id="robot-estado">EN ESPERA</span><span class="rp-der"><button type="button" class="rp-voz" data-accion="robot-voz" aria-pressed="true" aria-label="Voz de Demon">🔊 VOZ</button><span id="robot-enlace">● EN LÍNEA</span></span></div>
+          <div id="robot-dice">¡Hola! Soy Demon.</div>
+          <label class="rp-voces" for="robot-voces"><span>Voz</span><select id="robot-voces"><option value="">Automática</option></select></label>
+        </div>
+      </div>
+      <p class="voz-barra" id="voz-barra" hidden><span class="voz-punto"></span><span id="voz-texto">Escuchando… di una orden</span></p>
+      <p class="ayuda" id="ayuda">Toca una acción: la excavadora sigue hasta que eliges otra o presionas ALTO.</p>
+    </div>
+  </section>
+
+  <!-- ===================== HOJA: DEMO / HISTORIAL ===================== -->
+  <div class="hoja-fondo" id="hoja-fondo" hidden></div>
+  <aside class="hoja" id="hoja" hidden aria-label="Rutinas y bitácora">
+    <div class="hoja-cab">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab" data-tab="demos" aria-selected="true">Rutinas DEMO</button>
+        <button type="button" role="tab" class="tab" data-tab="historial" aria-selected="false">Historial</button>
+        <button type="button" role="tab" class="tab" data-tab="eventos" aria-selected="false">En vivo</button>
+      </div>
+      <button type="button" class="cerrar" data-accion="cerrar-hoja" aria-label="Cerrar">×</button>
+    </div>
+    <div class="hoja-cuerpo">
+      <div data-panel="demos">
+        <button type="button" class="btn-cancelar" id="btn-cancelar" hidden>Cancelar DEMO en curso</button>
+        <ul class="lista" id="lista-demos"></ul>
+      </div>
+      <ol class="lista registros" data-panel="historial" id="lista-historial" hidden></ol>
+      <ol class="lista registros" data-panel="eventos" id="lista-eventos" hidden></ol>
+    </div>
+  </aside>
+
+  <!-- ===================== MONITOREO (práctica 4.2) ===================== -->
+  <section class="pantalla-monitoreo" id="pantalla-monitoreo" aria-labelledby="mon-titulo" tabindex="-1">
+    <div class="container-xxl mon">
+
+      <header class="mon-cab">
+        <div class="mon-cab-texto">
+          <p class="mon-eyebrow"><span class="vivo-punto" aria-hidden="true"></span>Monitoreo en tiempo real</p>
+          <h1 class="mon-titulo" id="mon-titulo"><span class="visually-hidden">Vehículo: </span><span id="mon-vehiculo">—</span></h1>
+          <p class="mon-meta" id="mon-vehiculo-meta">Cargando vehículo…</p>
+        </div>
+        <div class="mon-acciones">
+          <label class="mon-select" for="mon-vehiculo-sel">
+            <span>Vehículo</span>
+            <select id="mon-vehiculo-sel" class="form-select" data-selector-vehiculo></select>
+          </label>
+          <button type="button" class="btn btn-primary mon-btn" data-accion="mon-sincronizar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 3v5h5M4 13a8 8 0 0 0 14.6 4.5L20 16M20 21v-5h-5"/></svg>
+            Actualizar
+          </button>
+        </div>
+      </header>
+
+      <div class="row g-3 g-lg-4">
+        <!-- Último movimiento -->
+        <div class="col-12 col-lg-5">
+          <article class="mon-card ultimo h-100" id="ultimo" aria-labelledby="ultimo-titulo" aria-busy="true" data-fase="cargando">
+            <header class="mon-card-cab">
+              <h2 id="ultimo-titulo">Último movimiento</h2>
+              <span class="fuente" data-ultimo="fuente">Cargando…</span>
+            </header>
+            <div class="ultimo-demo" data-ultimo="demo" role="status" aria-live="polite" hidden></div>
+            <div class="ultimo-cuerpo" data-ultimo="cuerpo" aria-live="polite" aria-atomic="true"></div>
+            <p class="ultimo-aviso" data-ultimo="aviso" role="status" hidden></p>
+            <p class="ultimo-vivo" data-ultimo="vivo" hidden></p>
+            <p class="ultimo-nota">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
+              <span>Es el último movimiento <b>reportado por el servidor</b>. No confirma que el vehículo físico lo haya ejecutado.</span>
+            </p>
+          </article>
+        </div>
+
+        <!-- Últimos 10 movimientos -->
+        <div class="col-12 col-lg-7">
+          <article class="mon-card historial h-100" id="historial" aria-labelledby="historial-titulo" aria-busy="true">
+            <header class="mon-card-cab">
+              <h2 id="historial-titulo">Últimos 10 movimientos</h2>
+              <span class="badge rounded-pill text-bg-dark contador" data-historial="contador">…</span>
+            </header>
+            <p class="historial-sub">Movimientos individuales guardados en Amazon RDS, del más reciente al más antiguo. Hora en <span data-historial="zona">—</span>.</p>
+            <div class="tabla-envoltura">
+              <table class="table table-sm align-middle mon-tabla mb-0">
+                <caption class="visually-hidden">Últimos diez movimientos individuales registrados para el vehículo seleccionado</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-num">#</th>
+                    <th scope="col">Movimiento</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Hora</th>
+                    <th scope="col" class="d-none d-md-table-cell">Registro</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="historial-pie" data-historial="pie" role="status" aria-live="polite"></p>
+            <p class="visually-hidden" data-historial="anuncio" aria-live="polite"></p>
+          </article>
+        </div>
+
+        <!-- Conectividad -->
+        <div class="col-12">
+          <section class="mon-card conectividad" aria-labelledby="con-titulo">
+            <header class="mon-card-cab">
+              <h2 id="con-titulo">Conectividad</h2>
+              <button type="button" class="btn btn-outline-light btn-sm mon-btn-sec" data-accion="mon-reconectar">Probar reconexión WSS</button>
+            </header>
+            <div class="row g-2 g-md-3">
+              <div class="col-12 col-md-4">
+                <div class="ind" data-indicador="ws" data-nivel="mal">
+                  <span class="ind-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M2 9a14.5 14.5 0 0 1 20 0"/></svg></span>
+                  <div><h3>WebSocket WSS</h3><p class="estado-linea"><i aria-hidden="true"></i><span class="estado-txt">Desconectado</span></p>
+                  <p class="ind-detalle" data-indicador-detalle="ws"></p></div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="ind" data-indicador="api" data-nivel="espera">
+                  <span class="ind-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+                  <div><h3>Servidor AWS · API</h3><p class="estado-linea"><i aria-hidden="true"></i><span class="estado-txt">Comprobando</span></p>
+                  <p class="ind-detalle" data-indicador-detalle="api"></p><p class="ind-hora" data-indicador-hora="api"></p></div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="ind" data-indicador="rds" data-nivel="neutro">
+                  <span class="ind-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg></span>
+                  <div><h3>Amazon RDS</h3><p class="estado-linea"><i aria-hidden="true"></i><span class="estado-txt">Sin verificar</span></p>
+                  <p class="ind-detalle" data-indicador-detalle="rds"></p><p class="ind-hora" data-indicador-hora="rds"></p></div>
+                </div>
+              </div>
+            </div>
+            <p class="con-nota">«WSS en línea» es la conexión de <b>este navegador</b> con el servidor; no prueba que la excavadora física esté conectada. Una API disponible no garantiza que sus 21 servicios funcionen, y RDS solo se marca disponible con el diagnóstico del backend.</p>
+          </section>
+        </div>
+
+        <!-- Bitácora -->
+        <div class="col-12">
+          <details class="mon-card bitacora-card" open>
+            <summary><h2>Bitácora de sincronización</h2><span>REST · WSS · tabla, con hora y registros reales</span></summary>
+            <ol class="bitacora" id="bitacora" aria-live="off"><li class="vacio">Sin actividad todavía.</li></ol>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ADMINISTRACIÓN (4.3) · contenido según el rol que confirma el servidor ===================== -->
+  <section class="pantalla-admin" id="pantalla-admin" aria-labelledby="adm-titulo" tabindex="-1">
+    <div class="container-xxl mon adm">
+      <header class="mon-cab">
+        <div class="mon-cab-texto">
+          <p class="mon-eyebrow" id="adm-eyebrow">Plataforma comercial IoT</p>
+          <h1 class="mon-titulo" id="adm-titulo">Administración</h1>
+          <p class="mon-meta" id="adm-meta">Cargando…</p>
+        </div>
+      </header>
+      <nav class="adm-tabs" id="adm-tabs" aria-label="Secciones"></nav>
+      <div id="adm-contenido" aria-live="polite"></div>
+    </div>
+  </section>
   </main>
 
-  <footer class="pie">
-    <span>Práctica 5.1 · Visión por computadora para IoT · Autor: Juan Moisés Gómez Aispuro</span>
-    <span>MediaPipe Hand Landmarker (Google, Apache 2.0) · Bootstrap 5 · Backend FastAPI en AWS EC2 + RDS</span>
-    <span>Valida hasta el evento WSS: no hay vehículo físico conectado.</span>
-  </footer>
+  <dialog class="adm-dialogo" id="adm-dialogo" aria-labelledby="adm-dialogo-titulo">
+    <form method="dialog" id="adm-dialogo-form" novalidate>
+      <header><h2 id="adm-dialogo-titulo">—</h2><button type="button" class="btn-cerrar" data-cerrar-dialogo aria-label="Cerrar">✕</button></header>
+      <div class="adm-dialogo-cuerpo" id="adm-dialogo-cuerpo"></div>
+      <p class="adm-error" id="adm-dialogo-error" role="alert"></p>
+      <footer><button type="button" class="btn-contorno" data-cerrar-dialogo>Cancelar</button><button type="submit" class="btn-azul" id="adm-dialogo-ok">Guardar</button></footer>
+    </form>
+  </dialog>
 
-  <script type="module" src="js/app.js"></script>
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+  <footer class="creditos">Desarrollado por Juan Moisés Gómez Aispuro · 2026</footer>
+  <script type="module" src="assets/js/app.js?v=6"></script>
+  <noscript><p class="creditos">Esta aplicación necesita JavaScript habilitado.</p></noscript>
 </body>
 </html>

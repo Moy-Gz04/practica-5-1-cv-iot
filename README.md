@@ -4,23 +4,27 @@ Aplicación web independiente que detecta **21 landmarks por mano (2 manos)** co
 
 ## Arquitectura
 
+La app parte de la plataforma **CONTROL + MONITOREO + ADMINISTRACIÓN** (prácticas 4.x), con su diseño y todos sus controles: RC Clásico, Gamepad, Joystick, Demon · Voz, rutinas DEMO, bitácora, monitoreo e invitado. La práctica 5.1 agrega una quinta fuente de control, **Gestos · Cámara**, que aparece en «Elige tu control». El repositorio original de CONTROL no se modificó.
+
 ```
-Cámara (camera.js) → Hand Landmarker (hand-tracker.js) → Motor de gestos PURO (gesture-engine.js)
-   → Filtro temporal + arbitraje + estados (command-controller.js) → Adaptador REST (api-client.js)
-   → POST /vehiculos/{id}/movimientos ─→ backend → evento WSS "movimiento" (ws-client.js) → UI (ui.js)
+Cámara (cv/camera.js) → Hand Landmarker (cv/hand-tracker.js) → Motor de gestos PURO (cv/gesture-engine.js)
+   → Filtro temporal + arbitraje + estados (cv/command-controller.js)
+   → Adaptador (vistas/gestos.js) → cliente REST de CONTROL (servicios/api.js) → POST /vehiculos/{id}/movimientos
+   → evento WSS «movimiento» en el socket compartido de CONTROL (servicios/socket.js)
 ```
 
-| Módulo | Responsabilidad | DOM | Red |
-|---|---|---|---|
-| `js/config.js` | URLs, umbrales, tiempos, mapa gesto→comando (sin secretos) | no | no |
-| `js/camera.js` | `getUserMedia({video, audio:false})`, liberar tracks | sí (video) | no |
-| `js/hand-tracker.js` | MediaPipe `@mediapipe/tasks-vision@0.10.14`, modo VIDEO, `numHands: 2`, solo fotogramas nuevos | no | modelo/WASM |
-| `js/gesture-engine.js` | Geometría y clasificación (función pura) | no | no |
-| `js/command-controller.js` | 250 ms estable, 200 ms pérdida, DETENER prioritario, estados | no | no (inyectado) |
-| `js/api-client.js` | Fetch + timeout + errores + adaptador de comandos | no | REST |
-| `js/ws-client.js` | WSS con ping, reconexión con espera creciente y límite | no | WSS |
-| `js/ui.js` | Dibujo de landmarks, indicadores, consola (`textContent`) | sí | no |
-| `js/app.js` | Orquestación | sí | — |
+| Archivo | Responsabilidad |
+|---|---|
+| `assets/js/cv/config-cv.js` | MediaPipe, umbrales, tiempos y mapa gesto→comando (sin secretos; la API y el WSS salen de `config.js`) |
+| `assets/js/cv/camera.js` | `getUserMedia({video, audio:false})` y liberación de los tracks |
+| `assets/js/cv/hand-tracker.js` | `@mediapipe/tasks-vision@0.10.14`, modo VIDEO, `numHands: 2`, solo procesa fotogramas nuevos |
+| `assets/js/cv/gesture-engine.js` | Geometría y clasificación (función pura, sin DOM ni red) |
+| `assets/js/cv/command-controller.js` | Gesto estable 250 ms, pérdida de seguimiento 200 ms, DETENER prioritario y estados (sin DOM) |
+| `assets/js/vistas/gestos.js` | Vista, dibujo de los 21 puntos, adaptador de comandos y fuente de control exclusiva |
+| `assets/css/gestos.css` | Estilos de la vista con los mismos tokens que CONTROL |
+| Resto de `assets/` | Plataforma CONTROL (servicios, vistas, monitoreo y administración) |
+
+**Fuente de control exclusiva:** al elegir otro control, cambiar de vista o de vehículo, ocultar la pestaña o cerrar sesión, se envía DETENER y se apaga la cámara.
 
 ## Contratos reales (Swagger: https://13-218-5-111.sslip.io/docs)
 
@@ -63,8 +67,8 @@ Puño derecho = neutro. Se exigen ambas manos a la vista: perder una por 200 ms 
 ## Instalación local
 
 ```bash
-npm test          # 29 pruebas unitarias (geometría, controlador, cliente REST) con Node ≥ 20
-npm start         # http://localhost:5500  (o Live Server de VS Code)
+npm test          # 24 pruebas unitarias (geometría y controlador) con Node ≥ 20
+npm start         # http://localhost:5500 (o Live Server de VS Code)
 ```
 La cámara exige HTTPS o `localhost`. Para llamar a la API desde localhost/Vercel, el origen debe estar en `CORS_ORIGENES` del servidor (ver abajo).
 
@@ -84,4 +88,4 @@ La cámara exige HTTPS o `localhost`. Para llamar a la API desde localhost/Verce
 - [x] Movimientos solo por POST; GET solo consulta.
 - [x] `Permissions-Policy: camera=(self)`, `nosniff`, `no-referrer`, `DENY` en `vercel.json`.
 
-Integración futura con CONTROL: [docs/INTEGRACION.md](docs/INTEGRACION.md).
+Integración con CONTROL: [docs/INTEGRACION.md](docs/INTEGRACION.md).

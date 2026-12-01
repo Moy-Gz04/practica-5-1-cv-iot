@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ControladorComandos, ESTADOS } from '../js/command-controller.js';
-import { MAPA_GESTOS, TIEMPOS } from '../js/config.js';
+import { ControladorComandos, ESTADOS } from '../assets/js/cv/command-controller.js';
+import { MAPA_GESTOS, TIEMPOS } from '../assets/js/cv/config-cv.js';
 
 const flush = () => new Promise((r) => setImmediate(r));
 const S = {
