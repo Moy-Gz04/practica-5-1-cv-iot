@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=7">
   <link rel="stylesheet" href="assets/css/monitoreo.css?v=1">
   <link rel="stylesheet" href="assets/css/admin.css?v=2">
-  <link rel="stylesheet" href="assets/css/gestos.css?v=4">
+  <link rel="stylesheet" href="assets/css/gestos.css?v=5">
 </head>
 <body data-pantalla="login" data-control="rc" data-orient="h">
 
@@ -242,10 +242,7 @@
             <button type="button" class="alto" id="gx-alto" aria-keyshortcuts="Escape" aria-label="Alto: detener (Esc)"><span>ALTO</span></button>
             <p class="gx-nota" id="gx-nota">Modo local: los gestos se interpretan y simulan; no se envía nada.</p>
           </div>
-          <details class="gx-leyenda">
-            <summary>Leyenda de gestos</summary>
-            <table><thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th></tr></thead><tbody id="gx-leyenda"></tbody></table>
-          </details>
+          <button type="button" class="btn-contorno gx-btn-guia" id="gx-btn-guia" aria-haspopup="dialog">Guía de gestos</button>
           <ol class="gx-consola" id="gx-consola" aria-live="polite" aria-label="Bitácora de gestos"></ol>
         </div>
       </div>
@@ -468,6 +465,20 @@
     </div>
   </section>
   </main>
+  <!-- Guía visual de gestos (5.1) -->
+  <dialog class="gx-guia" id="gx-guia" aria-labelledby="gx-guia-titulo">
+    <header class="gx-guia-cab">
+      <div><h2 id="gx-guia-titulo">Guía de gestos</h2><p>Mantén el gesto <b>¼ de segundo</b> para que se envíe. Vuelve a la posición neutra entre un comando y otro.</p></div>
+      <button type="button" class="btn-contorno" data-cerrar-guia aria-label="Cerrar la guía">Cerrar</button>
+    </header>
+    <nav class="gx-guia-tabs" role="tablist" aria-label="Grupos de gestos">
+      <button type="button" role="tab" data-grupo="izq" aria-selected="true">Tracción · mano izquierda</button>
+      <button type="button" role="tab" data-grupo="der" aria-selected="false">Brazo y pala · mano derecha</button>
+      <button type="button" role="tab" data-grupo="alto" aria-selected="false">Detener y consejos</button>
+    </nav>
+    <div class="gx-guia-cuerpo" id="gx-guia-cuerpo" role="tabpanel"></div>
+  </dialog>
+
 
   <dialog class="adm-dialogo" id="adm-dialogo" aria-labelledby="adm-dialogo-titulo">
     <form method="dialog" id="adm-dialogo-form" novalidate>

@@ -13,12 +13,33 @@ import { idVehiculo, alCambiarVehiculo } from '../estado/vehiculo.js';
 import { alCambiarVista } from './navegacion.js';
 import { $ } from '../utilidades/dom.js';
 
-const FILAS = [
-  ['Izq.', 'Palma inclinada al frente', 'INCLINAR_ADELANTE'], ['Izq.', 'Palma inclinada atrás', 'INCLINAR_ATRAS'],
-  ['Izq.', 'Palma girada a la izquierda', 'INCLINAR_IZQUIERDA'], ['Izq.', 'Palma girada a la derecha', 'INCLINAR_DERECHA'],
-  ['Der.', 'Solo índice', 'INDICE'], ['Der.', 'Índice + medio (V)', 'INDICE_MEDIO'], ['Der.', 'Palma abierta', 'PALMA_ABIERTA'],
-  ['Der.', 'Pinza pulgar-índice', 'PINZA'], ['Der.', 'Pulgar a la izquierda', 'PULGAR_IZQUIERDA'],
-  ['Der.', 'Pulgar a la derecha', 'PULGAR_DERECHA'], ['Ambas', 'Dos puños', 'AMBOS_PUNOS'],
+// Guía visual: imagen (assets/img/gestos, generada con las mismas manos sintéticas que validan el motor), gesto y cómo hacerlo
+const GUIA = {
+  izq: [
+    ['INCLINAR_ADELANTE', 'inclinar-adelante', 'Palma hacia adelante', 'Mano izquierda abierta; inclina los dedos hacia la cámara.'],
+    ['INCLINAR_ATRAS', 'inclinar-atras', 'Palma hacia atrás', 'Mano izquierda abierta; inclina los dedos hacia ti.'],
+    ['INCLINAR_IZQUIERDA', 'inclinar-izquierda', 'Girar a la izquierda', 'Palma abierta y recta; ladéala unos 30° a tu izquierda.'],
+    ['INCLINAR_DERECHA', 'inclinar-derecha', 'Girar a la derecha', 'Palma abierta y recta; ladéala unos 30° a tu derecha.'],
+  ],
+  der: [
+    ['INDICE', 'indice', 'Solo índice', 'Mano derecha: levanta solo el índice; los demás dedos doblados.'],
+    ['INDICE_MEDIO', 'indice-medio', 'Índice + medio (V)', 'Haz la «V» con índice y medio; anular y meñique doblados.'],
+    ['PALMA_ABIERTA', 'palma-abierta', 'Palma abierta', 'Los cinco dedos extendidos y separados.'],
+    ['PINZA', 'pinza', 'Pinza (OK)', 'Junta las puntas del pulgar y el índice; los otros tres dedos estirados.'],
+    ['PULGAR_IZQUIERDA', 'pulgar-izquierda', 'Pulgar a la izquierda', 'Puño cerrado con el pulgar apuntando a tu izquierda.'],
+    ['PULGAR_DERECHA', 'pulgar-derecha', 'Pulgar a la derecha', 'Puño cerrado con el pulgar apuntando a tu derecha.'],
+  ],
+  alto: [
+    ['AMBOS_PUNOS', 'ambos-punos', 'Dos puños', 'Cierra ambas manos: DETENER inmediato, sin esperar.'],
+  ],
+};
+const CONSEJOS = [
+  'Neutro: mano izquierda abierta y recta + puño derecho. No envía nada.',
+  'Antes de empezar, pulsa «Calibrar neutro» con la mano izquierda abierta y relajada.',
+  'Mantén las dos manos a la vista: si pierdes una por 0.2 s se envía DETENER.',
+  'Para cambiar de movimiento pasa primero por neutro (el cambio directo envía DETENER).',
+  'Mover la izquierda y la derecha a la vez es un conflicto: se envía DETENER.',
+  'Buena luz, de frente y a 40–80 cm de la cámara. Esc o el botón ALTO detienen siempre.',
 ];
 const NOTAS = {
   DESARMADO: 'Inicia la cámara para interpretar gestos.',
@@ -74,18 +95,43 @@ export function iniciarGestos() {
     while (ol.children.length > 8) ol.lastElementChild.remove();
   }
 
+  // ---------- Guía de gestos (ventana con pestañas, sin desplazamiento) ----------
+  const guia = $('#gx-guia');
+  let grupo = 'izq';
+  const tarjeta = ([simbolo, img, titulo, como]) => {
+    const art = document.createElement('article'); art.className = 'gx-tarjeta'; art.dataset.simbolo = simbolo;
+    const im = document.createElement('img'); im.src = `assets/img/gestos/${img}.svg`; im.alt = `${titulo}: ${como}`; im.width = 120; im.height = 120; im.loading = 'lazy';
+    const h = document.createElement('h3'); h.textContent = titulo;
+    const cmd = MAPA_GESTOS[simbolo]; const real = s.catalogo?.find((c) => c.nombre === cmd);
+    const chip = document.createElement('span'); chip.className = 'gx-cmd'; chip.textContent = real ? `${cmd} · #${real.codigo}` : cmd;
+    if (s.catalogo && !real) { chip.classList.add('falta'); chip.title = 'No existe en el catálogo de este vehículo'; }
+    const p = document.createElement('p'); p.textContent = como;
+    art.append(im, h, chip, p);
+    return art;
+  };
   function leyenda() {
-    $('#gx-leyenda').replaceChildren(...FILAS.map(([mano, gesto, simbolo]) => {
-      const tr = document.createElement('tr'); if (simbolo === s.simbolo) tr.className = 'activo';
-      const cmd = MAPA_GESTOS[simbolo]; const real = s.catalogo?.find((c) => c.nombre === cmd);
-      [mano, gesto, real ? `${cmd} #${real.codigo}` : cmd].forEach((t, i) => {
-        const td = document.createElement('td'); td.textContent = t;
-        if (i === 2 && s.catalogo && !real) td.className = 'falta';
-        tr.append(td);
-      });
-      return tr;
-    }));
+    const cuerpo = $('#gx-guia-cuerpo');
+    cuerpo.dataset.grupo = grupo;
+    const nodos = GUIA[grupo].map(tarjeta);
+    if (grupo === 'alto') {
+      const ul = document.createElement('ul'); ul.className = 'gx-consejos';
+      CONSEJOS.forEach((c) => { const li = document.createElement('li'); li.textContent = c; ul.append(li); });
+      nodos.push(ul);
+    }
+    cuerpo.replaceChildren(...nodos);
+    marcarActivo();
   }
+  function marcarActivo() {
+    document.querySelectorAll('.gx-tarjeta').forEach((t) => t.classList.toggle('activa', t.dataset.simbolo === s.simbolo));
+  }
+  $('#gx-btn-guia').addEventListener('click', () => { leyenda(); guia.showModal(); });
+  guia.addEventListener('click', (e) => {
+    if (e.target === guia || e.target.closest('[data-cerrar-guia]')) { guia.close(); return; }
+    const tab = e.target.closest('[data-grupo]'); if (!tab) return;
+    grupo = tab.dataset.grupo;
+    guia.querySelectorAll('[data-grupo]').forEach((b) => b.setAttribute('aria-selected', String(b === tab)));
+    leyenda();
+  });
 
   // ---------- Controlador (filtro temporal, arbitraje, estados) ----------
   const ctl = new ControladorComandos({
@@ -190,7 +236,7 @@ export function iniciarGestos() {
     const t = (x) => (x ? `${x.gesto} · ${x.score.toFixed(2)}` : 'no detectada');
     txt('#gx-izq', t(porLado.Left)); txt('#gx-der', t(porLado.Right)); txt('#gx-simbolo', comb.simbolo);
     $('#gx-barra').style.width = `${Math.round(ctl.progreso(r.marca) * 100)}%`;
-    if (comb.simbolo !== s.simbolo) { s.simbolo = comb.simbolo; leyenda(); }
+    if (comb.simbolo !== s.simbolo) { s.simbolo = comb.simbolo; marcarActivo(); }
 
     if (s.calibrando && porLado.Left?.metricas && !['PUNO', 'AMBIGUO'].includes(porLado.Left.gesto)) {
       s.calibrando.push(porLado.Left.metricas);
