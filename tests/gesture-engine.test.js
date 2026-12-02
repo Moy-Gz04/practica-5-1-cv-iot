@@ -35,7 +35,7 @@ test('mano izquierda: palma arriba/abajo y ladeada', () => {
 test('mano izquierda: índice señalando a un lado', () => {
   assert.equal(izq({ ...SOLO_INDICE, inclinacion: 90 }), 'INDICE_DERECHA');
   assert.equal(izq({ ...SOLO_INDICE, inclinacion: -90 }), 'INDICE_IZQUIERDA');
-  assert.equal(izq(SOLO_INDICE), 'AMBIGUO'); // índice hacia arriba no es lateral
+  assert.equal(izq(SOLO_INDICE), 'INDICE_ARRIBA'); // índice vertical = brazo, con cualquier mano
 });
 
 test('zona entre sectores es ambigua y la histéresis conserva el previo', () => {
@@ -94,4 +94,29 @@ test('combinarManos: prioridades y una sola mano', () => {
   assert.equal(combinarManos(g('PUNO'), g('INDICE_ARRIBA')).simbolo, 'DER_INDICE_ARRIBA');
   assert.equal(combinarManos(g('PUNO'), g('PALMA_ABIERTA')).simbolo, 'NEUTRO');
   assert.equal(combinarManos(g('AMBIGUO'), g('PUNO')).tipo, 'perdida');
+});
+
+// Mano real: el índice un poco curvo y el medio medio cerrado ("dudosos") deben seguir contando como índice.
+function indiceImperfecto(inclinacionAbajo = false) {
+  const lm = manoSintetica(SOLO_INDICE);
+  const P = (u, v) => ({ x: 0.5 + 0.2 * u, y: 0.75 - 0.2 * v, z: 0 });
+  lm[8] = P(0.0, 1.68);                         // punta del índice desviada: ángulo PIP ≈ 140° (dudoso)
+  lm[10] = P(0, 1.3); lm[11] = P(0.1, 1.4); lm[12] = P(0.21, 1.51);   // medio a medio cerrar (dudoso)
+  if (inclinacionAbajo) lm.forEach((p) => { p.x = 1 - p.x; p.y = 1.5 - p.y; });
+  return lm;
+}
+
+test('brazo: índice imperfecto de una mano real se reconoce', () => {
+  const m = medirMano(indiceImperfecto(), { umbrales: UMBRALES });
+  assert.notEqual(m.dedos.indice, 'ext');
+  assert.notEqual(m.dedos.medio, 'dob');
+  assert.equal(clasificarMano(indiceImperfecto(), 'Right', op()).gesto, 'INDICE_ARRIBA');
+  assert.equal(clasificarMano(indiceImperfecto(true), 'Right', op()).gesto, 'INDICE_ABAJO');
+});
+
+test('brazo: si la cámara etiqueta la mano como izquierda, el índice vertical también mueve el brazo', () => {
+  assert.equal(izq(SOLO_INDICE), 'INDICE_ARRIBA');
+  assert.equal(izq({ ...SOLO_INDICE, inclinacion: 180 }), 'INDICE_ABAJO');
+  assert.equal(combinarManos({ gesto: 'INDICE_ARRIBA' }, null).simbolo, 'IZQ_INDICE_ARRIBA');
+  assert.equal(izq({ ...SOLO_INDICE, inclinacion: 90 }), 'INDICE_DERECHA');   // de lado sigue siendo rotar
 });

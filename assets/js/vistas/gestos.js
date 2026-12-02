@@ -24,8 +24,8 @@ const GUIA = {
     ['IZQ_INDICE_DERECHA', 'indice-derecha', 'Señalar a la derecha', 'Solo el índice, apuntando a tu derecha.'],
   ],
   der: [
-    ['DER_INDICE_ARRIBA', 'indice-arriba', 'Índice arriba', 'Mano derecha: solo el índice, apuntando hacia arriba.'],
-    ['DER_INDICE_ABAJO', 'indice-abajo', 'Índice abajo', 'Solo el índice, apuntando hacia abajo.'],
+    ['DER_INDICE_ARRIBA', 'indice-arriba', 'Índice arriba', 'Solo el índice apuntando hacia arriba (con la derecha o la izquierda). No tiene que estar perfecto.'],
+    ['DER_INDICE_ABAJO', 'indice-abajo', 'Índice abajo', 'Solo el índice apuntando hacia abajo (con cualquier mano).'],
     ['DER_VICTORIA', 'victoria', 'Seña V', 'Índice y medio extendidos; anular y meñique doblados.'],
     ['DER_PINZA_OK', 'pinza-ok', 'Seña OK', 'Pulgar e índice juntos; los otros tres dedos extendidos.'],
     ['DER_PULGAR_ARRIBA', 'pulgar-arriba', 'Pulgar arriba', 'Puño con el pulgar hacia arriba.'],

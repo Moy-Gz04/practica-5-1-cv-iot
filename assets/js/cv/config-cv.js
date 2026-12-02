@@ -37,6 +37,8 @@ export const UMBRALES = Object.freeze({
   HISTERESIS_GRADOS: 7,        // un sector elegido se conserva hasta salir de él más este margen
   // Mano derecha
   INDICE_VERTICAL: 50,         // índice hacia arriba (|a| ≤ 50) o hacia abajo (|a| ≥ 130)
+  INDICE_LARGO_MIN: 0.55,      // punta del índice a ≥ 0.55 palmas de su nudillo
+  INDICE_VENTAJA: 1.3,         // y al menos 1.3 veces más lejos que la punta de los otros dedos
   PULGAR_ARRIBA: 40,           // pulgar arriba: |ángulo 2→4| ≤ 40
   PINZA_ENTRAR: 0.33,          // distancia 4→8 / palma (con histéresis)
   PINZA_SALIR: 0.45,
@@ -54,6 +56,8 @@ export const MAPA_GESTOS = Object.freeze({
   IZQ_INDICE_DERECHA: 'ROTAR_DERECHA',
   DER_INDICE_ARRIBA: 'SUBIR_BRAZO',
   DER_INDICE_ABAJO: 'BAJAR_BRAZO',
+  IZQ_INDICE_ARRIBA: 'SUBIR_BRAZO',  // por si la cámara confunde qué mano es
+  IZQ_INDICE_ABAJO: 'BAJAR_BRAZO',
   DER_VICTORIA: 'ABRIR_PALA',
   DER_PINZA_OK: 'CERRAR_PALA',
   DER_PULGAR_ARRIBA: 'LUCES',

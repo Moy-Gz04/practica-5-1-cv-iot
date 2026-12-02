@@ -52,10 +52,12 @@ export function medirMano(lm, { aspecto = 1, espejo = false, umbrales }) {
     : ang <= umbrales.DEDO_DOBLADO_GRADOS ? 'dob' : 'duda');
   const dedos = {};
   const angulos = {};
+  const largos = {};   // distancia MCP→punta / palma: un dedo estirado mide ~0.8, uno doblado ~0.3-0.45
   for (const nombre of ['indice', 'medio', 'anular', 'menique']) {
     const [mcp, pip, , tip] = DEDOS[nombre];
     angulos[nombre] = angulo(P(mcp), P(pip), P(tip));
     dedos[nombre] = estadoDedo(angulos[nombre]);
+    largos[nombre] = distancia(P(mcp), P(tip)) / palma;
   }
   angulos.pulgar = angulo(P(2), P(3), P(4));
   const separacionPulgar = distancia(P(4), P(5)) / palma;
@@ -64,13 +66,32 @@ export function medirMano(lm, { aspecto = 1, espejo = false, umbrales }) {
 
   const pinza = distancia(P(4), P(8)) / palma;
   const vista = (a, b) => grados(Math.atan2(b.x - a.x, -(b.y - a.y)));   // 0° = arriba, + = a la derecha del usuario
-  return { palma, inclinacion, cabeceo, dedos, angulos, pinza, indiceAngulo: vista(P(5), P(8)), pulgarAngulo: vista(P(2), P(4)) };
+  return { palma, inclinacion, cabeceo, dedos, angulos, largos, pinza, indiceAngulo: vista(P(5), P(8)), pulgarAngulo: vista(P(2), P(4)) };
 }
 
 const extendidos = (d, nombres) => nombres.every((n) => d[n] === 'ext');
 const doblados = (d, nombres) => nombres.every((n) => d[n] === 'dob');
 const CUATRO = ['indice', 'medio', 'anular', 'menique'];
 const RESTO = ['medio', 'anular', 'menique'];
+/**
+ * Solo el índice señalando, tolerante a manos reales: el índice no está doblado, ningún otro dedo está
+ * estirado y la punta del índice sobresale claramente de las demás (los dedos "dudosos" ya no lo anulan).
+ */
+function indiceDominante(m, u) {
+  const d = m.dedos, l = m.largos;
+  if (d.indice === 'ext' && doblados(d, RESTO)) return true;
+  return d.indice !== 'dob' && RESTO.every((n) => d[n] !== 'ext') &&
+    l.indice >= u.INDICE_LARGO_MIN && RESTO.every((n) => l.indice >= l[n] * u.INDICE_VENTAJA);
+}
+
+/** Índice vertical → brazo (sirve con cualquier mano: la izquierda no usa el índice vertical para nada más). */
+function indiceVertical(m, u) {
+  const a = Math.abs(m.indiceAngulo);
+  if (a <= u.INDICE_VERTICAL) return 'INDICE_ARRIBA';
+  if (a >= 180 - u.INDICE_VERTICAL) return 'INDICE_ABAJO';
+  return null;
+}
+
 const norm = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
 
 function resultado(gesto, m, score, extra = {}) {
@@ -96,7 +117,9 @@ function clasificarIzquierda(m, u, neutro, previo) {
     ], previo, u.HISTERESIS_GRADOS);
     return g ? resultado(g, m, 0.9) : resultado('AMBIGUO', m, 0.3, { motivo: 'palma entre dos sectores' });
   }
-  if (d.indice === 'ext' && doblados(d, RESTO)) {
+  if (indiceDominante(m, u)) {
+    const v = indiceVertical(m, u);
+    if (v) return resultado(v, m, 0.85);
     const g = sector(norm(m.indiceAngulo - neutro.inclinacion), [
       ['INDICE_DERECHA', u.SENALAR_MIN, u.SENALAR_MAX], ['INDICE_IZQUIERDA', -u.SENALAR_MAX, -u.SENALAR_MIN],
     ], previo, u.HISTERESIS_GRADOS);
@@ -116,11 +139,9 @@ function clasificarDerecha(m, u, previo) {
   }
   if (extendidos(d, CUATRO)) return resultado('PALMA_ABIERTA', m, 0.9);
   if (extendidos(d, ['indice', 'medio']) && doblados(d, ['anular', 'menique'])) return resultado('VICTORIA', m, 0.9);
-  if (d.indice === 'ext' && doblados(d, RESTO)) {
-    const a = Math.abs(m.indiceAngulo);
-    if (a <= u.INDICE_VERTICAL) return resultado('INDICE_ARRIBA', m, 0.9);
-    if (a >= 180 - u.INDICE_VERTICAL) return resultado('INDICE_ABAJO', m, 0.9);
-    return resultado('AMBIGUO', m, 0.3, { motivo: 'índice horizontal' });
+  if (indiceDominante(m, u)) {
+    const v = indiceVertical(m, u);
+    return v ? resultado(v, m, 0.9) : resultado('AMBIGUO', m, 0.3, { motivo: 'índice horizontal' });
   }
   return resultado('AMBIGUO', m, 0.2, { motivo: 'forma no reconocida' });
 }
