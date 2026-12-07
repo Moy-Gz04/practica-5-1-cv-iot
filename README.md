@@ -26,7 +26,7 @@ Cámara (cv/camera.js) → Hand Landmarker (cv/hand-tracker.js) → Motor de ges
 
 **Fuente de control exclusiva:** al elegir otro control, cambiar de vista o de vehículo, ocultar la pestaña o cerrar sesión, se envía DETENER y se apaga la cámara.
 
-## Contratos reales (Swagger: https://13-218-5-111.sslip.io/docs)
+## Contratos reales (Swagger: https://32-194-96-99.sslip.io/docs)
 
 | Uso | Método y ruta | Auth | Respuesta |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Cámara (cv/camera.js) → Hand Landmarker (cv/hand-tracker.js) → Motor de ges
 | Vehículos | `GET /vehiculos` | Bearer | lista |
 | Catálogo | `GET /vehiculos/{id}/comandos` | Bearer | `[{id_comando,nombre,codigo,activo}]` |
 | Movimiento | `POST /vehiculos/{id}/movimientos` `{id_comando, origen, modo}` | Bearer | 200 `ResultadoMovimiento` (acuse, **no** ejecución física) · 401/403/404/409 |
-| Eventos | `wss://13-218-5-111.sslip.io/ws/vehiculos/{id}?token=` | token | `estado_actual`, `movimiento`, `error`, `pong`… Cierres 4401/4403/4404 |
+| Eventos | `wss://32-194-96-99.sslip.io/ws/vehiculos/{id}?token=` | token | `estado_actual`, `movimiento`, `error`, `pong`… Cierres 4401/4403/4404 |
 
 Los `id_comando` y `codigo` **no se escriben en el código**: se leen del catálogo en vivo y se mapean por nombre.
 
